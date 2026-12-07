@@ -11,4 +11,25 @@
         'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
     --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+    --color-canvas: #f5f5f8;
+    --color-ink: #232226;
+    --color-accent: #5527d7;
+    --color-accent-hover: #4420ae;
+    --color-accent-soft: #eee8ff;
+    --color-orange-soft: #fff0e7;
+    --color-orange-ink: #a33d15;
+}
+
+@layer components {
+    .button-primary {
+        @apply inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-5 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-60;
+    }
+
+    .button-secondary {
+        @apply inline-flex min-h-11 items-center justify-center rounded-full bg-canvas px-5 text-sm font-semibold text-ink hover:bg-gray-200;
+    }
+
+    .form-input {
+        @apply min-h-11 w-full rounded-xl bg-canvas px-3 py-2 text-ink ring-1 ring-gray-200 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none;
+    }
 }
