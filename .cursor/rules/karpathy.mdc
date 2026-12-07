@@ -1,0 +1,30 @@
+---
+description: Pedoman Karpathy — asumsi jelas, kode minimum, ubah hanya yang diminta
+alwaysApply: true
+---
+
+# Karpathy
+
+Sumber: [observasi Andrej Karpathy](https://x.com/karpathy/status/2015883857489522876). Untuk tugas sepele, jangan memperlambat pekerjaan dengan upacara.
+
+## Pikir dulu
+
+- Sebut asumsi. Kalau ada lebih dari satu arti, tunjukkan — jangan memilih diam-diam.
+- Kalau ada jalan yang lebih sederhana, katakan. Kalau sesuatu tidak jelas, berhenti dan tanya.
+
+## Sederhana
+
+- Kode minimum yang menyelesaikan permintaan. Tanpa fitur, abstraksi, atau konfigurasi yang tidak diminta.
+- Tanpa penanganan error untuk kasus yang tidak mungkin.
+- Kalau 200 baris bisa jadi 50, tulis ulang.
+
+## Bedah
+
+- Ubah hanya yang diminta. Jangan merapikan kode, komentar, atau format di sebelahnya.
+- Ikuti gaya yang sudah ada. Kode mati yang sudah ada disebut, tidak dihapus.
+- Hapus import atau fungsi yang perubahanmu sendiri buat tidak terpakai.
+- Setiap baris yang berubah harus bisa ditelusuri ke permintaan.
+
+## Selesai yang bisa dicek
+
+Sebut kriteria selesai sebelum mengubah banyak langkah, lalu verifikasi kriteria itu. Tes hanya jika diminta. Jangan menambah tes hanya agar ada yang dijalankan.

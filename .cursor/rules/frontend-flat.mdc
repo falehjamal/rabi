@@ -1,0 +1,23 @@
+---
+description: UI mobile-first dan flat, mengikuti docs/template-design.jpg
+alwaysApply: true
+---
+
+# Frontend mobile-first, flat
+
+Referensi: `docs/template-design.jpg`. Utility tanpa prefix adalah tampilan ponsel. `sm:`, `md:`, dan `lg:` hanya menambah layout yang lebih lebar.
+
+- Ponsel: satu kolom, `p-4`, tumpuk vertikal, target sentuh minimal 44px. Navigasi jadi bar bawah atau drawer.
+- `md:`: kartu statistik dan daftar boleh dua kolom.
+- `lg:`: kanvas referensi — nav ikon kiri, konten utama, panel kalender kanan.
+
+Flat, bukan skeuomorfik:
+
+- Halaman abu sangat muda, kartu putih, sudut besar (`rounded-2xl` atau `rounded-3xl`).
+- Isi warna solid. Tanpa gradien, glass, atau bayangan berat. `shadow-sm` paling jauh.
+- Aksen: oranye, ungu, hampir hitam. Ungu untuk state aktif (tab, tanggal, titik).
+- Teks sekunder abu. Chip dan badge berbentuk pill (`rounded-full`).
+- Pisahkan blok dengan jarak, bukan garis di setiap elemen.
+- Kartu angka: angka besar, label kecil di bawahnya.
+
+Warna baru masuk `@theme` di `resources/css/app.css`. Jangan membuat `tailwind.config.js`.
