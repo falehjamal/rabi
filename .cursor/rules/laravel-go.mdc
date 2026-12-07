@@ -1,0 +1,29 @@
+---
+alwaysApply: true
+---
+# Laravel for Go
+
+Versi terpasang: `go.laravel.com` v0.2.0. Sebelum memakai API framework, baca Markdown di modul itu. Jangan menebak dari Laravel PHP, Gin, atau Echo.
+
+```sh
+.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh
+```
+
+Buka `<docs>/documentation.md`, lalu panduan yang relevan (`handlers.md`, `routing.md`, `validation.md`, `models.md`, `inertia.md`, `responses.md`).
+
+- Handler resource hanya `Index`, `Show`, `Create`, `Store`, `Edit`, `Update`, `Destroy`. Operasi lain jadi paket sub-resource baru, bukan method kustom.
+- Body: `r.Validate[T]()` atau `r.Bind[T]()`. Query: `r.Query[T]()`. Tidak ada `r.Input` / `r.String`.
+- Route model: `model.FromRoute[models.Post](r, "post")`. User: `models.CurrentUser(r)`.
+- Error: `web.Fail(err)`. Halaman: `inertia.Render`. Setelah mutasi: redirect — cek tanda tangan di `<docs>/responses.md`.
+- Query model langsung. Jangan menambah repository atau wrapper spekulatif.
+
+```go
+func Index(r *web.Request) *web.Response {
+    posts, err := model.Query[models.Post]().Latest("created_at").Get(r)
+    if err != nil {
+        return web.Fail(err)
+    }
+
+    return inertia.Render("Posts/Index", inertia.Props{"posts": posts})
+}
+```

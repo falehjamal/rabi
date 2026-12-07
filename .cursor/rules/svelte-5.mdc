@@ -1,0 +1,28 @@
+---
+alwaysApply: true
+---
+# Svelte 5
+
+Docs: https://svelte.dev/docs/svelte. Runes hanya valid di `.svelte` dan `.svelte.ts` / `.svelte.js`. Jangan menulis Svelte 4.
+
+- Props: `let { title }: Props = $props()`. Jangan `export let`.
+- State lokal: `$state`. Nilai turunan: `$derived` / `$derived.by`. Jangan `$:` dan jangan `$effect` untuk state yang bisa diturunkan.
+- `$effect` hanya untuk efek samping. `$bindable()` hanya jika parent dan child berbagi nilai yang sama.
+- Jangan mutasi props. Perubahan ke parent lewat callback prop atau prop `$bindable`.
+- Event elemen: `onclick`, bukan `on:click`. Event komponen: callback prop, bukan `createEventDispatcher`.
+- Konten anak: snippet + `{@render}`, bukan `<slot>`.
+- Tipe props eksplisit. `Snippet` diimpor dari `svelte`.
+
+```svelte
+<script lang="ts">
+    interface Props {
+        title: string;
+    }
+
+    let { title }: Props = $props();
+    let count = $state(0);
+    let doubled = $derived(count * 2);
+</script>
+
+<button onclick={() => (count += 1)}>{title}: {doubled}</button>
+```

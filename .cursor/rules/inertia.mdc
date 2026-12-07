@@ -1,0 +1,28 @@
+---
+alwaysApply: true
+---
+# Inertia.js v3
+
+Client: https://inertiajs.com/docs/v3 (`llms.txt` untuk daftar halaman). Adapter: `@inertiajs/svelte`, butuh Svelte 5 runes. Contoh PHP di situs Inertia bukan API server proyek ini.
+
+Server: `<docs>/inertia.md` lewat `docs-path.sh` di skill `writing-laravel-go-apps`. Render dari route `web` yang memakai `inertia.Middleware`.
+
+- Nama halaman = path file: `inertia.Render("Posts/Index", ...)` → `resources/js/pages/Posts/Index.svelte`.
+- Link internal: `Link` dari `@inertiajs/svelte`, atau `use:inertia`. Jangan `<a>` untuk navigasi Inertia.
+- Form: `<Form>` dari `@inertiajs/svelte`. Input cukup `name` (dan `defaultValue` bila perlu). `useForm` hanya untuk kontrol programatik — baca https://inertiajs.com/docs/v3/the-basics/forms dulu.
+- Error validasi lewat snippet `children`. Setelah `POST`/`PUT`/`PATCH`/`DELETE`, handler mengembalikan redirect.
+- Props halaman hanya data yang dipakai. State aktif: `page.url` dan `page.component` dari `@inertiajs/svelte`.
+
+```svelte
+<script lang="ts">
+    import { Form } from "@inertiajs/svelte";
+</script>
+
+<Form action="/users" method="post">
+    {#snippet children({ errors })}
+        <input type="text" name="name" />
+        {#if errors.name}<p>{errors.name}</p>{/if}
+        <button type="submit">Simpan</button>
+    {/snippet}
+</Form>
+```

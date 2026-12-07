@@ -1,0 +1,24 @@
+---
+alwaysApply: true
+---
+# TypeScript
+
+`tsconfig.json` memakai `strict: true`. Docs: https://www.typescriptlang.org/docs/handbook/.
+
+- Tipe primitif: `string`, `number`, `boolean`. Jangan `String`, `Number`, `Boolean`.
+- Jangan `any`. Data yang belum diketahui: `unknown`, lalu persempit sebelum dipakai.
+- Callback yang nilai kembaliannya diabaikan: `void`, bukan `any`.
+- Impor tipe dengan `import type`. Jangan `@ts-ignore` atau `as any` untuk membungkam error.
+- Props, payload request, dan props Inertia punya tipe eksplisit yang sama dengan data server.
+- Overload hanya jika perlu. Parameter opsional atau union lebih dulu daripada beberapa signature yang hampir sama.
+- Jalankan `npm run types:check` setelah mengubah tipe di `resources/js`.
+
+```ts
+function readId(value: unknown): string {
+    if (typeof value !== "string" || value === "") {
+        throw new Error("id tidak valid");
+    }
+
+    return value;
+}
+```

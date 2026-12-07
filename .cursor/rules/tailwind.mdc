@@ -1,0 +1,13 @@
+---
+alwaysApply: true
+---
+# Tailwind CSS v4
+
+Proyek memakai Tailwind `^4.3`. Docs: https://tailwindcss.com/docs. Jangan memakai pola konfigurasi v3.
+
+- Entry: `resources/css/app.css` sudah `@import 'tailwindcss'`, `@source`, dan `@theme`. Token desain ditambah di `@theme`, bukan di `tailwind.config.js`.
+- Style lewat utility class di markup. `@apply` hanya untuk pola yang benar-benar berulang.
+- Modifier v4: `bg-gray-900/50`, bukan `bg-opacity-*`. `shrink` / `grow`, bukan `flex-shrink-*` / `flex-grow-*`.
+- Jarak antar saudara: `gap-*`, bukan margin kiri-kanan berantai.
+- Jangan mengarang nama utility. Jika class tidak ada di docs, pakai arbitrary value (`w-[32rem]`) atau token `@theme`.
+- Class yang dirakit di JS harus tetap terlihat oleh `@source '../js'`, atau daftarkan dengan `@source inline(...)`.
