@@ -1,0 +1,12 @@
+---
+description: Proyek ini adalah aplikasi pernikahan
+alwaysApply: true
+---
+
+# Aplikasi pernikahan
+
+Ini aplikasi pernikahan, bukan starter generik dan bukan produk lain.
+
+- Nama, teks, dan fitur tetap di domain pernikahan: pasangan, acara, tamu, undangan, dan halaman yang mereka pakai.
+- Jangan menambah modul di luar domain itu kecuali diminta.
+- UI mengikuti rule flat mobile-first. Jangan mengganti arah visual.

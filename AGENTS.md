@@ -1,6 +1,12 @@
 # Laravel for Go Application
 
+This is a wedding application (aplikasi pernikahan): the couple, the event, guests, invitations, and the pages they use. It is not a generic starter. Do not add modules outside that domain unless asked. UI stays flat and mobile-first, as in `.cursor/rules/frontend-flat.mdc`.
+
 This is a full-stack Laravel for Go application with an Inertia + React + TypeScript + Tailwind frontend.
+
+## Instructions for Codex and ChatGPT
+
+Cursor loads `.cursor/rules/*.mdc` on every turn. Codex and ChatGPT do not. Before changing code, read every file in `.cursor/rules/` and follow it. Skills checked in under `.agents/skills/` are already shared: Cursor and Codex both discover `SKILL.md` there. Skills that live only in a personal folder (`~/.cursor/skills`, `~/.agents/skills`) are not in this repo until they are copied into `.agents/skills/`.
 
 ## Project Layout
 
