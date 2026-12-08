@@ -1,9 +1,15 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
+const navigation = [
+    { section: 'invitations', href: '/invitations', label: 'Undangan' },
+    { section: 'rab', href: '/rab', label: 'RAB' },
+    { section: 'rundown', href: '/rundown', label: 'Rundown' },
+] as const;
+
 interface Props {
     title: string;
-    section?: 'invitations' | 'history';
+    section?: (typeof navigation)[number]['section'] | 'history';
     children: ReactNode;
 }
 
@@ -20,13 +26,16 @@ export default function InvitationLayout({ title, section = 'invitations', child
                         aria-label="Navigasi utama"
                         className="fixed inset-x-0 bottom-0 z-10 flex justify-center gap-1 bg-white px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:static lg:flex-col lg:p-0"
                     >
-                        <Link
-                            href="/invitations"
-                            aria-current={section === 'invitations' ? 'page' : undefined}
-                            className="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold text-gray-600 hover:bg-canvas aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent"
-                        >
-                            Undangan
-                        </Link>
+                        {navigation.map((item) => (
+                            <Link
+                                key={item.section}
+                                href={item.href}
+                                aria-current={section === item.section ? 'page' : undefined}
+                                className="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold text-gray-600 hover:bg-canvas aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent"
+                            >
+                                {item.label}
+                            </Link>
+                        ))}
                     </nav>
                     <Form action="/logout" method="post">
                         {({ processing }) => (

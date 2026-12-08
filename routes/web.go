@@ -38,6 +38,12 @@ func Web(route *routing.Router, cfg *config.Config) {
 		})
 		route.Put("/invitations/{invitation}", invitations.Update).Name("invitations.update")
 		route.Get("/invitation-deletions", invitationdeletions.Index).Name("invitation-deletions.index")
+		route.Get("/rab", func(*web.Request) *web.Response {
+			return inertia.Render("Wedding/Placeholder", inertia.Props{"section": "rab"})
+		}).Name("rab.index")
+		route.Get("/rundown", func(*web.Request) *web.Response {
+			return inertia.Render("Wedding/Placeholder", inertia.Props{"section": "rundown"})
+		}).Name("rundown.index")
 	})
 
 	route.Fallback(func(*web.Request) *web.Response {
