@@ -30,6 +30,9 @@ func Options() laravel.Options {
 			Health:   "/up",
 		},
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
+			// Nginx di server yang sama mengakhiri HTTPS.
+			m.Proxies = []string{"127.0.0.1", "::1"}
+
 			m.Web.Append(auth.Session[models.User]{Username: "username"})
 
 			m.Web.Append(inertia.Middleware{
