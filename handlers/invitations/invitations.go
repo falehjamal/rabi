@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"go.laravel.com/db"
+	"go.laravel.com/head"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
@@ -73,12 +74,14 @@ func Index(r *web.Request) *web.Response {
 			return web.Fail(err)
 		}
 	}
+	head.Merge(r, head.Head{Title: "Daftar undangan", TitleTemplate: "%s"})
 	return inertia.Render("Invitations/Index", inertia.Props{
 		"invitations": list, "category": filter.Category, "search": search, "total": total,
 	})
 }
 
 func Create(r *web.Request) *web.Response {
+	head.Merge(r, head.Head{Title: "Tambah undangan", TitleTemplate: "%s"})
 	return inertia.Render("Invitations/Create", nil)
 }
 
@@ -99,6 +102,7 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	head.Merge(r, head.Head{Title: invitation.Name, TitleTemplate: "%s"})
 	return inertia.Render("Invitations/Show", inertia.Props{"invitation": invitation})
 }
 
@@ -107,6 +111,7 @@ func Edit(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	head.Merge(r, head.Head{Title: "Ubah undangan", TitleTemplate: "%s"})
 	return inertia.Render("Invitations/Edit", inertia.Props{"invitation": invitation})
 }
 

@@ -2,6 +2,7 @@ package login
 
 import (
 	"go.laravel.com/auth"
+	"go.laravel.com/head"
 	"go.laravel.com/inertia"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
@@ -23,6 +24,7 @@ func (f *credentials) Rules() validation.Rules {
 }
 
 func Create(r *web.Request) *web.Response {
+	head.Merge(r, head.Head{Title: "Masuk", TitleTemplate: "%s"})
 	return inertia.Render("Auth/Login", nil)
 }
 

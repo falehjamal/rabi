@@ -2,7 +2,7 @@
 
 This is a wedding application (aplikasi pernikahan): the couple, the event, guests, invitations, and the pages they use. It is not a generic starter. Do not add modules outside that domain unless asked. UI stays flat and mobile-first, as in `.cursor/rules/frontend-flat.mdc`.
 
-This is a full-stack Laravel for Go application with an Inertia + React + TypeScript + Tailwind frontend.
+This is a full-stack Laravel for Go application with an Inertia + Svelte 5 + TypeScript + Tailwind frontend.
 
 ## Instructions for Codex and ChatGPT
 
@@ -19,7 +19,7 @@ Cursor loads `.cursor/rules/*.mdc` on every turn. Codex and ChatGPT do not. Befo
 - `jobs/` — Queued jobs.
 - `events/` & `listeners/` — Application events and listeners.
 - `database/` — Migrations, seeders, and factories.
-- `resources/js/pages/` — Inertia React page components.
+- `resources/js/pages/` — Inertia Svelte page components.
 - `tests/feature/` — Feature and direct component tests using `tests.New(t)`.
 
 ## Commands
@@ -50,5 +50,5 @@ Load the relevant skill under `.agents/skills/` when working on these areas:
 - `auth-and-authorization` — Session/request authentication, `models.CurrentUser`, `auth.Ability` policies, and permission checks.
 - `queues-and-workflows` — Queued jobs, durable workflows, events, listeners, and scheduled tasks.
 - `testing-laravel-go-apps` — Writing feature tests, database/factory/seeder setup, faking subsystems, and testing jobs and scheduled code directly.
-- `inertia-frontend` — Building Inertia v3 + React + TypeScript pages, forms, shared props, and Vite Plus assets.
+- `inertia-frontend` — Building Inertia v3 + Svelte 5 + TypeScript pages, forms, shared props, and Vite Plus assets.
 - `upgrading-laravel-go` — Upgrading `go.laravel.com` to the latest release and applying applicable changes from the bundled `docs/upgrade.md`.

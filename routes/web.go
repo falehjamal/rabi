@@ -7,6 +7,7 @@ import (
 
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
+	"go.laravel.com/head"
 	"go.laravel.com/inertia"
 	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
@@ -38,10 +39,12 @@ func Web(route *routing.Router, cfg *config.Config) {
 		})
 		route.Put("/invitations/{invitation}", invitations.Update).Name("invitations.update")
 		route.Get("/invitation-deletions", invitationdeletions.Index).Name("invitation-deletions.index")
-		route.Get("/rab", func(*web.Request) *web.Response {
+		route.Get("/rab", func(r *web.Request) *web.Response {
+			head.Merge(r, head.Head{Title: "RAB", TitleTemplate: "%s"})
 			return inertia.Render("Wedding/Placeholder", inertia.Props{"section": "rab"})
 		}).Name("rab.index")
-		route.Get("/rundown", func(*web.Request) *web.Response {
+		route.Get("/rundown", func(r *web.Request) *web.Response {
+			head.Merge(r, head.Head{Title: "Rundown", TitleTemplate: "%s"})
 			return inertia.Render("Wedding/Placeholder", inertia.Props{"section": "rundown"})
 		}).Name("rundown.index")
 	})
