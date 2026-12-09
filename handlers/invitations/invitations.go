@@ -27,6 +27,8 @@ type filters struct {
 	Search   string `json:"q"`
 }
 
+var escapeLike = strings.NewReplacer("!", "!!", "%", "!%", "_", "!_")
+
 type invitationForm struct {
 	Name     string  `json:"name"`
 	Category string  `json:"category"`
@@ -49,7 +51,7 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	all := model.Query[models.Invitation]()
+	all := db.Table("invitations")
 	query := all.OrderByDesc("id")
 	switch filter.Category {
 	case models.InvitationCategoryFaleh, models.InvitationCategoryMerdika:
@@ -59,15 +61,31 @@ func Index(r *web.Request) *web.Response {
 	}
 	search := strings.TrimSpace(filter.Search)
 	if search != "" {
-		pattern := "%" + strings.NewReplacer("!", "!!", "%", "!%", "_", "!_").Replace(search) + "%"
+		pattern := "%" + escapeLike.Replace(search) + "%"
 		query = query.WhereRaw(`(LOWER(name) LIKE LOWER(?) ESCAPE '!' OR
 			LOWER(phone) LIKE LOWER(?) ESCAPE '!' OR LOWER(address) LIKE LOWER(?) ESCAPE '!')`, pattern, pattern, pattern)
 	}
-	list, err := query.Select("id", "name", "category", "phone").Get[invitationSummary](r)
+	page := r.Page(50)
+	list, err := query.Select("id", "name", "category", "phone").CursorPaginate[invitationSummary](r, page)
 	if err != nil {
 		return web.Fail(err)
 	}
-	total := len(list)
+	if !page.Cursor.IsZero() && len(list.Items()) == 0 {
+		url := *r.URL
+		params := url.Query()
+		params.Del("cursor")
+		url.RawQuery = params.Encode()
+		return web.Redirect(url.RequestURI())
+	}
+	list = list.WithQueryString()
+	matched := len(list.Items())
+	if !page.Cursor.IsZero() || list.HasMorePages() {
+		matched, err = query.Count(r)
+		if err != nil {
+			return web.Fail(err)
+		}
+	}
+	total := matched
 	if filter.Category != "" || search != "" {
 		total, err = all.Count(r)
 		if err != nil {
@@ -76,7 +94,8 @@ func Index(r *web.Request) *web.Response {
 	}
 	head.Merge(r, head.Head{Title: "Daftar undangan", TitleTemplate: "%s"})
 	return inertia.Render("Invitations/Index", inertia.Props{
-		"invitations": list, "category": filter.Category, "search": search, "total": total,
+		"invitations": list.Items(), "category": filter.Category, "search": search, "total": total, "matched": matched,
+		"previous": list.PreviousPageURL(), "next": list.NextPageURL(),
 	})
 }
 

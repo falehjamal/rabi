@@ -10,10 +10,16 @@ import (
 )
 
 func Index(r *web.Request) *web.Response {
-	deletions, err := model.Query[models.InvitationDeletion]().OrderByDesc("created_at").OrderByDesc("id").Get(r)
+	page := r.Page(50)
+	deletions, err := model.Query[models.InvitationDeletion]().OrderByDesc("created_at").OrderByDesc("id").CursorPaginate(r, page)
 	if err != nil {
 		return web.Fail(err)
 	}
+	if !page.Cursor.IsZero() && len(deletions.Items()) == 0 {
+		return web.RedirectRoute("invitation-deletions.index")
+	}
 	head.Merge(r, head.Head{Title: "Riwayat hapus", TitleTemplate: "%s"})
-	return inertia.Render("Invitations/Deletions", inertia.Props{"deletions": deletions})
+	return inertia.Render("Invitations/Deletions", inertia.Props{
+		"deletions": deletions.Items(), "previous": deletions.PreviousPageURL(), "next": deletions.NextPageURL(),
+	})
 }

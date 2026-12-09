@@ -4,12 +4,64 @@ import (
 	"fmt"
 	"net/url"
 	"testing"
+	"time"
 
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 
+	"app/database/factories"
 	"app/tests"
 )
+
+func TestGuestListsStayBoundedAndPageThroughResults(t *testing.T) {
+	client := tests.New(t)
+	user := client.Create(factories.User)
+	visitor := client.ActingAs(&user)
+	stamp := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	var guests, history []db.Values
+	for i := 1; i <= 1000; i++ {
+		name := fmt.Sprintf("Tamu %04d", i)
+		category := "faleh"
+		if i%2 == 0 {
+			category = "merdika"
+		}
+		guests = append(guests, db.Values{"name": name, "category": category, "created_at": stamp, "updated_at": stamp})
+		history = append(history, db.Values{"name": name, "category": category, "deleted_by": "faleh", "created_at": stamp})
+	}
+	if err := db.Table("invitations").Insert(client.Context(), guests...); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Table("invitation_deletions").Insert(client.Context(), history...); err != nil {
+		t.Fatal(err)
+	}
+	for _, list := range []struct{ path, prop, first, after string }{
+		{"/invitations", "invitations", "Tamu 1000", "Tamu 0950"},
+		{"/invitation-deletions", "deletions", "Tamu 1000", "Tamu 0950"},
+		{"/invitations?q=Tamu&category=faleh", "invitations", "Tamu 0999", "Tamu 0899"},
+	} {
+		t.Run(list.path, func(t *testing.T) {
+			response := visitor.Get(list.path).AssertOK().Reload().AssertOK()
+			t.Logf("Inertia response: %d bytes", len(response.Body))
+			if len(response.Body) > 20000 {
+				t.Fatal("list response includes too many rows")
+			}
+			next := response.Prop[string]("next")
+			if next == "" {
+				t.Fatal("missing next page")
+			}
+			response.AssertProp(list.prop+".0.name", list.first).AssertPropMissing(list.prop + ".50")
+			second := visitor.Get(next).AssertOK().AssertProp(list.prop+".0.name", list.after)
+			previous := second.Prop[string]("previous")
+			if previous == "" {
+				t.Fatal("missing previous page")
+			}
+			visitor.Get(previous).AssertOK().AssertProp(list.prop+".0.name", list.first)
+			if list.path == "/invitations?q=Tamu&category=faleh" {
+				second.AssertProp("matched", 500).AssertProp("total", 1000).AssertProp("search", "Tamu")
+			}
+		})
+	}
+}
 
 func TestWeddingLogin(t *testing.T) {
 	client := tests.New(t, laraveltest.Env(map[string]string{

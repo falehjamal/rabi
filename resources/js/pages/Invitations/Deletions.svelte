@@ -1,5 +1,6 @@
 <script lang="ts">
     import CategoryBadge from '../../components/CategoryBadge.svelte';
+    import PageNavigation from '../../components/PageNavigation.svelte';
     import InvitationLayout from '../../layouts/InvitationLayout.svelte';
     import type { Category } from '../../types/invitation';
 
@@ -11,7 +12,13 @@
         deleted_at: string;
     }
 
-    let { deletions }: { deletions: Deletion[] } = $props();
+    interface Props {
+        deletions: Deletion[];
+        previous: string;
+        next: string;
+    }
+
+    let { deletions, previous, next }: Props = $props();
     const formatTime = new Intl.DateTimeFormat('id-ID', {
         dateStyle: 'medium',
         timeStyle: 'short',
@@ -39,4 +46,5 @@
     {:else}
         <p class="rounded-2xl bg-white p-4 text-sm text-gray-600">Belum ada undangan yang dihapus.</p>
     {/if}
+    <PageNavigation {previous} {next} />
 </InvitationLayout>

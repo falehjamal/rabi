@@ -1,6 +1,7 @@
 <script lang="ts">
     import { Form, Link } from '@inertiajs/svelte';
     import CategoryBadge from '../../components/CategoryBadge.svelte';
+    import PageNavigation from '../../components/PageNavigation.svelte';
     import InvitationLayout from '../../layouts/InvitationLayout.svelte';
     import { categoryNames, type Category, type InvitationSummary } from '../../types/invitation';
 
@@ -9,9 +10,12 @@
         category: Category | '';
         search: string;
         total: number;
+        matched: number;
+        previous: string;
+        next: string;
     }
 
-    let { invitations, category, search, total }: Props = $props();
+    let { invitations, category, search, total, matched, previous, next }: Props = $props();
 
     const filters = [
         { value: '', label: 'Semua' },
@@ -60,7 +64,7 @@
     </nav>
     <section class="rounded-3xl bg-white p-3 sm:p-4">
         <p aria-live="polite" class="px-2 pb-3 text-sm font-semibold text-gray-700">
-            {filtersActive ? `${formatCount.format(invitations.length)} dari ${totalCount} undangan` : `Total ${totalCount} undangan`}
+            {filtersActive ? `${formatCount.format(matched)} dari ${totalCount} undangan` : `Total ${totalCount} undangan`}
         </p>
         {#if invitations.length}
             {#key filterKey}
@@ -96,4 +100,5 @@
             </p>
         {/if}
     </section>
+    <PageNavigation {previous} {next} />
 </InvitationLayout>
