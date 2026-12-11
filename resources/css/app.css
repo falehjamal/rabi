@@ -14,6 +14,13 @@
     --color-accent-soft: #eee8ff;
     --color-orange-soft: #fff0e7;
     --color-orange-ink: #a33d15;
+    --color-wedding-ground: #efe6d6;
+    --color-wedding-canvas: #f7f3ea;
+    --color-wedding-ink: #3d4630;
+    --color-wedding-olive: #7f8c62;
+    --color-wedding-olive-deep: #5c6848;
+    --color-wedding-card: #f3efe6;
+    --color-wedding-line: #d5cbb8;
 }
 
 @layer components {

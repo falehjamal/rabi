@@ -16,6 +16,12 @@ import (
 	"app/handlers/invitationdeletions"
 	"app/handlers/invitations"
 	"app/handlers/login"
+	"app/handlers/rundown"
+	"app/handlers/rundownitems"
+	"app/handlers/rundownmoves"
+	"app/handlers/rundownpages"
+	"app/handlers/site"
+	"app/handlers/siterundown"
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
@@ -43,11 +49,16 @@ func Web(route *routing.Router, cfg *config.Config) {
 			head.Merge(r, head.Head{Title: "RAB", TitleTemplate: "%s"})
 			return inertia.Render("Wedding/Placeholder", inertia.Props{"section": "rab"})
 		}).Name("rab.index")
-		route.Get("/rundown", func(r *web.Request) *web.Response {
-			head.Merge(r, head.Head{Title: "Rundown", TitleTemplate: "%s"})
-			return inertia.Render("Wedding/Placeholder", inertia.Props{"section": "rundown"})
-		}).Name("rundown.index")
+		route.Get("/rundown", rundown.Index).Name("rundown.index")
+		route.Put("/rundown", rundownpages.Update).Name("rundown.update")
+		route.Post("/rundown-items", rundownitems.Store).Name("rundown-items.store")
+		route.Put("/rundown-items/{item}", rundownitems.Update).Name("rundown-items.update")
+		route.Delete("/rundown-items/{item}", rundownitems.Destroy).Name("rundown-items.destroy")
+		route.Post("/rundown-items/{item}/moves", rundownmoves.Store).Name("rundown-moves.store")
 	})
+
+	route.Get("/site", site.Show).Name("site.home")
+	route.Get("/site/rundown", siterundown.Show).Name("site.rundown")
 
 	route.Fallback(func(*web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)
