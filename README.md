@@ -1,34 +1,187 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Rabi
 
-## About Laravel
+Proyek eksperimental [Laravel for Go](https://laravel.com/go) (`go.laravel.com`) sekaligus aplikasi pernikahan pribadi: pasangan, tamu, undangan, rundown, dan halaman situs yang dipakai sendiri.
 
-Laravel for Go is a full-stack web framework built for ambitious applications. We believe building software should be a productive, rewarding experience from day one. Laravel gives you everything you need out of the box by handling the foundational pieces of modern web development, such as:
+Ini bukan starter generik dan bukan produk untuk dipakai orang lain. Stack-nya Go, Inertia, Svelte 5, TypeScript, dan Tailwind. Data lokal memakai MySQL dan Redis.
 
-- [Simple, fast routing engine](https://laravel.com/go/docs/routing).
-- Expressive [request validation](https://laravel.com/go/docs/validation).
-- Multiple back-ends for [session](https://laravel.com/go/docs/session) and [cache](https://laravel.com/go/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/go/docs/models).
-- Database agnostic [schema migrations](https://laravel.com/go/docs/migrations).
-- [Robust background job processing](https://laravel.com/go/docs/queues).
-- [Concurrent task management](https://laravel.com/go/docs/tasks).
-- [Durable, fault-tolerant workflows](https://laravel.com/go/docs/workflows).
-- [Real-time event broadcasting](https://laravel.com/go/docs/broadcasting).
-- Modern full-stack frontend integration with [Inertia](https://laravel.com/go/docs/inertia).
+Dokumentasi framework: https://laravel.com/go/docs
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Menjalankan di mesin sendiri
 
-## Learning Laravel
+Salin `.env.example` ke `.env`, isi `DATABASE_URL`, `RABI_FALEH_PASSWORD`, dan `RABI_MERDIKA_PASSWORD`, lalu:
 
-Laravel for Go has extensive and thorough [documentation](https://laravel.com/go/docs), making it a breeze to get started with the framework. If you're new to Laravel for Go, start with the [installation guide](https://laravel.com/go/docs/installation).
+```sh
+go run . key:generate
+go run . migrate
+go run . db:seed
+npm install
+npm run dev
+```
 
-## Code of Conduct
+Aplikasi terbuka di `http://127.0.0.1:8000`.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Deploy ke Ubuntu Server
 
-## Security Vulnerabilities
+Contoh ini memakai Ubuntu 24.04, satu server, MySQL dan Redis di mesin yang sama, lalu Nginx di depan biner aplikasi. Aplikasi sudah mempercayai proxy `127.0.0.1`, jadi HTTPS cukup diakhiri di Nginx.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Butuh Go 1.27 (sesuai `go.mod`), Node.js 22 atau lebih baru, MySQL, Redis, dan Nginx.
 
-## License
+### 1. Paket dasar
 
-Laravel for Go is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```sh
+sudo apt update
+sudo apt install -y nginx mysql-server redis-server
+```
+
+Pasang Go 1.27 dari https://go.dev/dl/ dan Node.js 22 dari https://nodejs.org/, lalu pastikan `go version` dan `node -v` sesuai.
+
+### 2. Database
+
+```sh
+sudo mysql
+```
+
+```sql
+CREATE DATABASE rabi CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'rabi'@'127.0.0.1' IDENTIFIED BY 'ganti-sandi-ini';
+GRANT ALL PRIVILEGES ON rabi.* TO 'rabi'@'127.0.0.1';
+FLUSH PRIVILEGES;
+```
+
+### 3. Bangun aplikasi
+
+```sh
+sudo mkdir -p /var/www/rabi
+sudo chown "$USER":www-data /var/www/rabi
+cd /var/www/rabi
+git clone <url-repo> .
+npm ci
+npm run build
+go build -o rabi .
+sudo mkdir -p storage/framework storage/logs
+sudo chown -R www-data:www-data storage
+```
+
+Yang harus ada di samping biner: `.env`, `public/` (hasil `npm run build` ada di `public/build/`), dan `storage/`.
+
+### 4. Lingkungan produksi
+
+Salin `.env.example` ke `/var/www/rabi/.env`, lalu setidaknya:
+
+```ini
+APP_NAME=Rabi
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://contoh.domain
+
+DATABASE_URL=mysql://rabi:ganti-sandi-ini@127.0.0.1/rabi
+
+SESSION_DRIVER=redis
+CACHE_STORE=redis
+QUEUE_CONNECTION=redis
+REDIS_URL=redis://127.0.0.1:6379
+
+RABI_FALEH_PASSWORD=...
+RABI_MERDIKA_PASSWORD=...
+```
+
+`APP_DEBUG` harus `false`. Buat kunci terpisah dari mesin lokal:
+
+```sh
+./rabi key:generate --show
+```
+
+Tempel hasilnya ke `APP_KEY`, lalu:
+
+```sh
+./rabi migrate --force
+./rabi db:seed --force
+```
+
+`db:seed` cukup sekali. Perintah itu membuat akun pasangan dan rundown awal bila belum ada.
+
+### 5. systemd
+
+`/etc/systemd/system/rabi.service`:
+
+```ini
+[Unit]
+Description=Rabi
+After=network.target mysql.service redis-server.service
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/rabi
+ExecStart=/var/www/rabi/rabi
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+```
+
+`/etc/systemd/system/rabi-queue.service` sama, dengan `ExecStart=/var/www/rabi/rabi queue:work`.
+
+Biner tanpa argumen mendengarkan `127.0.0.1:8000`. Aktifkan keduanya:
+
+```sh
+sudo systemctl daemon-reload
+sudo systemctl enable --now rabi rabi-queue
+```
+
+Jadwal bawaan (`inspire` tiap jam) dijalankan cron:
+
+```cron
+* * * * * cd /var/www/rabi && ./rabi schedule:run >> /dev/null 2>&1
+```
+
+### 6. Nginx
+
+`/etc/nginx/sites-available/rabi`:
+
+```nginx
+server {
+    listen 80;
+    server_name contoh.domain;
+
+    root /var/www/rabi/public;
+
+    location /build/ {
+        try_files $uri =404;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+    }
+
+    location / {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+```sh
+sudo ln -s /etc/nginx/sites-available/rabi /etc/nginx/sites-enabled/rabi
+sudo nginx -t && sudo systemctl reload nginx
+sudo apt install -y certbot python3-certbot-nginx
+sudo certbot --nginx -d contoh.domain
+```
+
+Cek hidup aplikasi di `https://contoh.domain/up` (harus `200`).
+
+### Rilis berikutnya
+
+Di `/var/www/rabi`:
+
+```sh
+git pull
+npm ci
+npm run build
+go build -o rabi .
+./rabi migrate --force
+sudo systemctl restart rabi
+./rabi queue:restart
+```
+
+`queue:restart` menyuruh worker selesai lalu berhenti. systemd menyalakannya lagi dengan biner baru.
