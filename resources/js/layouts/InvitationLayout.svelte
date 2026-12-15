@@ -8,6 +8,7 @@
         { href: '/invitations', label: 'Undangan' },
         { href: '/rab', label: 'RAB' },
         { href: '/rundown', label: 'Rundown' },
+        { href: '/todos', label: 'Todolist' },
     ];
     const path = $derived(page.url.split('?')[0]);
 </script>
@@ -18,13 +19,13 @@
             <Link href="/invitations" class="inline-flex min-h-11 items-center font-serif text-3xl">Rabi</Link>
             <nav
                 aria-label="Navigasi utama"
-                class="fixed inset-x-0 bottom-0 z-10 flex justify-center gap-1 bg-white px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:static lg:flex-col lg:p-0"
+                class="fixed inset-x-0 bottom-0 z-10 flex gap-1 overflow-x-auto bg-white px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:static lg:flex-col lg:overflow-visible lg:p-0"
             >
                 {#each navigation as item (item.href)}
                     <Link
                         href={item.href}
                         aria-current={path === item.href || path.startsWith(item.href + '/') ? 'page' : undefined}
-                        class="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold text-gray-600 hover:bg-canvas aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent"
+                        class="inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-semibold text-gray-600 hover:bg-canvas aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent"
                     >
                         {item.label}
                     </Link>

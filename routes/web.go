@@ -22,6 +22,8 @@ import (
 	"app/handlers/rundownpages"
 	"app/handlers/site"
 	"app/handlers/siterundown"
+	"app/handlers/todocompletions"
+	"app/handlers/todos"
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
@@ -55,6 +57,15 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Put("/rundown-items/{item}", rundownitems.Update).Name("rundown-items.update")
 		route.Delete("/rundown-items/{item}", rundownitems.Destroy).Name("rundown-items.destroy")
 		route.Post("/rundown-items/{item}/moves", rundownmoves.Store).Name("rundown-moves.store")
+		route.Get("/todos", todos.Index).Name("todos.index")
+		route.Get("/todos/create", todos.Create).Name("todos.create")
+		route.Post("/todos", todos.Store).Name("todos.store")
+		route.Get("/todos/{todo}", todos.Show).Name("todos.show")
+		route.Get("/todos/{todo}/edit", todos.Edit).Name("todos.edit")
+		route.Put("/todos/{todo}", todos.Update).Name("todos.update")
+		route.Delete("/todos/{todo}", todos.Destroy).Name("todos.destroy")
+		route.Post("/todos/{todo}/completions", todocompletions.Store).Name("todo-completions.store")
+		route.Delete("/todos/{todo}/completions", todocompletions.Destroy).Name("todo-completions.destroy")
 	})
 
 	route.Get("/site", site.Show).Name("site.home")
