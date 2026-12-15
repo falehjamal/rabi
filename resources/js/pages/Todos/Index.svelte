@@ -56,7 +56,24 @@
         <Link href="/todos/create" class="button-primary">+ Tambah tugas</Link>
     </header>
 
-    <section class="grid gap-3 sm:grid-cols-3" aria-label="Ringkasan tugas">
+    <section class="rounded-2xl bg-white p-4 sm:hidden" aria-label="Ringkasan tugas">
+        <div class="grid grid-cols-3 gap-2 text-center">
+            <div>
+                <p class="text-2xl font-semibold tracking-tight">{todos.length}</p>
+                <p class="text-xs text-gray-500">Semua</p>
+            </div>
+            <div>
+                <p class="text-2xl font-semibold tracking-tight">{openCount}</p>
+                <p class="text-xs text-gray-500">Belum</p>
+            </div>
+            <div>
+                <p class="text-2xl font-semibold tracking-tight">{doneCount}</p>
+                <p class="text-xs text-gray-500">Selesai</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="hidden gap-3 sm:grid sm:grid-cols-3" aria-label="Ringkasan tugas">
         <article class="grid gap-4 rounded-2xl bg-white p-4">
             <div class="flex items-center justify-between">
                 <p class="text-sm text-gray-500">Belum</p>
