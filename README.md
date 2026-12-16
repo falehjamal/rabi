@@ -172,16 +172,12 @@ Cek hidup aplikasi di `https://contoh.domain/up` (harus `200`).
 
 ### Rilis berikutnya
 
-Di `/var/www/rabi`:
+Deploy otomatis: push ke `main` menjalankan GitHub Actions → SSH → `./deploy.sh`. Panduan secrets, SSH, sudo, uji, dan rollback: [docs/cicd-deployment.md](docs/cicd-deployment.md).
+
+Manual di `/var/www/rabi`:
 
 ```sh
-git pull
-npm ci
-npm run build
-go build -o rabi .
-./rabi migrate --force
-sudo systemctl restart rabi
-./rabi queue:restart
+./deploy.sh
 ```
 
-`queue:restart` menyuruh worker selesai lalu berhenti. systemd menyalakannya lagi dengan biner baru.
+Jika memakai worker antrian terpisah, setelah deploy: `./app queue:restart` (systemd akan menyalakan ulang worker dengan binary baru).
