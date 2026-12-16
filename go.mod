@@ -4,7 +4,10 @@ go 1.27
 
 ignore ./node_modules
 
-require go.laravel.com v0.3.0
+require (
+	github.com/yuin/goldmark v1.7.13
+	go.laravel.com v0.4.0
+)
 
 require (
 	filippo.io/edwards25519 v1.2.0 // indirect
@@ -21,7 +24,6 @@ require (
 	github.com/joho/godotenv v1.5.1 // indirect
 	github.com/redis/go-redis/v9 v9.24.1 // indirect
 	github.com/rs/cors v1.11.1 // indirect
-	github.com/yuin/goldmark v1.7.13 // indirect
 	go.opentelemetry.io/auto/sdk v1.2.2 // indirect
 	go.opentelemetry.io/otel v1.48.0 // indirect
 	go.opentelemetry.io/otel/exporters/otlp/otlptrace v1.48.0 // indirect

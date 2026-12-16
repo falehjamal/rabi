@@ -3,7 +3,7 @@ alwaysApply: true
 ---
 # Laravel for Go
 
-Versi terpasang: `go.laravel.com` v0.2.0. Sebelum memakai API framework, baca Markdown di modul itu. Jangan menebak dari Laravel PHP, Gin, atau Echo.
+Versi terpasang: `go.laravel.com` v0.4.0. Sebelum memakai API framework, baca Markdown di modul itu. Jangan menebak dari Laravel PHP, Gin, atau Echo.
 
 ```sh
 .agents/skills/writing-laravel-go-apps/scripts/docs-path.sh

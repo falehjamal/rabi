@@ -1,6 +1,10 @@
 package models
 
-import "time"
+import (
+	"time"
+
+	"go.laravel.com/model"
+)
 
 const (
 	InvitationCategoryFaleh   = "faleh"
@@ -8,6 +12,8 @@ const (
 )
 
 type Invitation struct {
+	model.Model
+
 	ID        int64     `json:"id"`
 	Name      string    `json:"name"`
 	Category  string    `json:"category"`

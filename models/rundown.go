@@ -1,8 +1,14 @@
 package models
 
-import "time"
+import (
+	"time"
+
+	"go.laravel.com/model"
+)
 
 type RundownPage struct {
+	model.Model
+
 	ID           int64     `json:"id"`
 	Names        string    `json:"names"`
 	DateLabel    string    `json:"date_label"`
@@ -15,6 +21,8 @@ type RundownPage struct {
 }
 
 type RundownItem struct {
+	model.Model
+
 	ID        int64     `json:"id"`
 	TimeLabel string    `json:"time_label"`
 	Title     string    `json:"title"`
