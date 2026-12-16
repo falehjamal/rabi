@@ -1,0 +1,143 @@
+---
+description: Konvensi proyek aplikasi pernikahan — domain, Laravel for Go, Inertia/Svelte, TypeScript, Tailwind, UI flat
+alwaysApply: true
+---
+
+# Aplikasi pernikahan
+
+Ini aplikasi pernikahan, bukan starter generik dan bukan produk lain.
+
+- Nama, teks, dan fitur tetap di domain pernikahan: pasangan, acara, tamu, undangan, dan halaman yang mereka pakai.
+- Jangan menambah modul di luar domain itu kecuali diminta.
+- UI mengikuti rule flat mobile-first. Jangan mengganti arah visual.
+
+# Laravel for Go
+
+Versi terpasang: `go.laravel.com` v0.4.0. Sebelum memakai API framework, baca Markdown di modul itu. Jangan menebak dari Laravel PHP, Gin, atau Echo.
+
+```sh
+.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh
+```
+
+Buka `<docs>/documentation.md`, lalu panduan yang relevan (`handlers.md`, `routing.md`, `validation.md`, `models.md`, `inertia.md`, `responses.md`).
+
+- Handler resource hanya `Index`, `Show`, `Create`, `Store`, `Edit`, `Update`, `Destroy`. Operasi lain jadi paket sub-resource baru, bukan method kustom.
+- Body: `r.Validate[T]()` atau `r.Bind[T]()`. Query: `r.Query[T]()`. Tidak ada `r.Input` / `r.String`.
+- Route model: `model.FromRoute[models.Post](r, "post")`. User: `models.CurrentUser(r)`.
+- Error: `web.Fail(err)`. Halaman: `inertia.Render`. Setelah mutasi: redirect — cek tanda tangan di `<docs>/responses.md`.
+- Query model langsung. Jangan menambah repository atau wrapper spekulatif.
+
+```go
+func Index(r *web.Request) *web.Response {
+    posts, err := model.Query[models.Post]().Latest("created_at").Get(r)
+    if err != nil {
+        return web.Fail(err)
+    }
+
+    return inertia.Render("Posts/Index", inertia.Props{"posts": posts})
+}
+```
+
+# Inertia.js v3
+
+Client: https://inertiajs.com/docs/v3 (`llms.txt` untuk daftar halaman). Adapter: `@inertiajs/svelte`, butuh Svelte 5 runes. Contoh PHP di situs Inertia bukan API server proyek ini.
+
+Server: `<docs>/inertia.md` lewat `docs-path.sh` di skill `writing-laravel-go-apps`. Render dari route `web` yang memakai `inertia.Middleware`.
+
+- Nama halaman = path file: `inertia.Render("Posts/Index", ...)` → `resources/js/pages/Posts/Index.svelte`.
+- Link internal: `Link` dari `@inertiajs/svelte`, atau `use:inertia`. Jangan `<a>` untuk navigasi Inertia.
+- Form: `<Form>` dari `@inertiajs/svelte`. Input cukup `name` (dan `defaultValue` bila perlu). `useForm` hanya untuk kontrol programatik — baca https://inertiajs.com/docs/v3/the-basics/forms dulu.
+- Error validasi lewat snippet `children`. Setelah `POST`/`PUT`/`PATCH`/`DELETE`, handler mengembalikan redirect.
+- Props halaman hanya data yang dipakai. State aktif: `page.url` dan `page.component` dari `@inertiajs/svelte`.
+
+```svelte
+<script lang="ts">
+    import { Form } from "@inertiajs/svelte";
+</script>
+
+<Form action="/users" method="post">
+    {#snippet children({ errors })}
+        <input type="text" name="name" />
+        {#if errors.name}<p>{errors.name}</p>{/if}
+        <button type="submit">Simpan</button>
+    {/snippet}
+</Form>
+```
+
+# Svelte 5
+
+Docs: https://svelte.dev/docs/svelte. Runes hanya valid di `.svelte` dan `.svelte.ts` / `.svelte.js`. Jangan menulis Svelte 4.
+
+- Props: `let { title }: Props = $props()`. Jangan `export let`.
+- State lokal: `$state`. Nilai turunan: `$derived` / `$derived.by`. Jangan `$:` dan jangan `$effect` untuk state yang bisa diturunkan.
+- `$effect` hanya untuk efek samping. `$bindable()` hanya jika parent dan child berbagi nilai yang sama.
+- Jangan mutasi props. Perubahan ke parent lewat callback prop atau prop `$bindable`.
+- Event elemen: `onclick`, bukan `on:click`. Event komponen: callback prop, bukan `createEventDispatcher`.
+- Konten anak: snippet + `{@render}`, bukan `<slot>`.
+- Tipe props eksplisit. `Snippet` diimpor dari `svelte`.
+
+```svelte
+<script lang="ts">
+    interface Props {
+        title: string;
+    }
+
+    let { title }: Props = $props();
+    let count = $state(0);
+    let doubled = $derived(count * 2);
+</script>
+
+<button onclick={() => (count += 1)}>{title}: {doubled}</button>
+```
+
+# TypeScript
+
+`tsconfig.json` memakai `strict: true`. Docs: https://www.typescriptlang.org/docs/handbook/.
+
+- Tipe primitif: `string`, `number`, `boolean`. Jangan `String`, `Number`, `Boolean`.
+- Jangan `any`. Data yang belum diketahui: `unknown`, lalu persempit sebelum dipakai.
+- Callback yang nilai kembaliannya diabaikan: `void`, bukan `any`.
+- Impor tipe dengan `import type`. Jangan `@ts-ignore` atau `as any` untuk membungkam error.
+- Props, payload request, dan props Inertia punya tipe eksplisit yang sama dengan data server.
+- Overload hanya jika perlu. Parameter opsional atau union lebih dulu daripada beberapa signature yang hampir sama.
+- Jalankan `npm run types:check` setelah mengubah tipe di `resources/js`.
+
+```ts
+function readId(value: unknown): string {
+    if (typeof value !== "string" || value === "") {
+        throw new Error("id tidak valid");
+    }
+
+    return value;
+}
+```
+
+# Tailwind CSS v4
+
+Proyek memakai Tailwind `^4.3`. Docs: https://tailwindcss.com/docs. Jangan memakai pola konfigurasi v3.
+
+- Entry: `resources/css/app.css` sudah `@import 'tailwindcss'`, `@source`, dan `@theme`. Token desain ditambah di `@theme`, bukan di `tailwind.config.js`.
+- Style lewat utility class di markup. `@apply` hanya untuk pola yang benar-benar berulang.
+- Modifier v4: `bg-gray-900/50`, bukan `bg-opacity-*`. `shrink` / `grow`, bukan `flex-shrink-*` / `flex-grow-*`.
+- Jarak antar saudara: `gap-*`, bukan margin kiri-kanan berantai.
+- Jangan mengarang nama utility. Jika class tidak ada di docs, pakai arbitrary value (`w-[32rem]`) atau token `@theme`.
+- Class yang dirakit di JS harus tetap terlihat oleh `@source '../js'`, atau daftarkan dengan `@source inline(...)`.
+
+# Frontend mobile-first, flat
+
+Referensi: `docs/template-design.jpg`. Utility tanpa prefix adalah tampilan ponsel. `sm:`, `md:`, dan `lg:` hanya menambah layout yang lebih lebar.
+
+- Ponsel: satu kolom, `p-4`, tumpuk vertikal, target sentuh minimal 44px. Navigasi jadi bar bawah atau drawer.
+- `md:`: kartu statistik dan daftar boleh dua kolom.
+- `lg:`: kanvas referensi — nav ikon kiri, konten utama, panel kalender kanan.
+
+Flat, bukan skeuomorfik:
+
+- Halaman abu sangat muda, kartu putih, sudut besar (`rounded-2xl` atau `rounded-3xl`).
+- Isi warna solid. Tanpa gradien, glass, atau bayangan berat. `shadow-sm` paling jauh.
+- Aksen: oranye, ungu, hampir hitam. Ungu untuk state aktif (tab, tanggal, titik).
+- Teks sekunder abu. Chip dan badge berbentuk pill (`rounded-full`).
+- Pisahkan blok dengan jarak, bukan garis di setiap elemen.
+- Kartu angka: angka besar, label kecil di bawahnya.
+
+Warna baru masuk `@theme` di `resources/css/app.css`. Jangan membuat `tailwind.config.js`.
