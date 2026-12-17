@@ -2,7 +2,13 @@
     import { Form, Link } from '@inertiajs/svelte';
     import { categoryNames, type Invitation } from '../types/invitation';
 
-    let { invitation }: { invitation?: Invitation } = $props();
+    let {
+        invitation,
+        sub_categories = [],
+    }: {
+        invitation?: Invitation;
+        sub_categories?: string[];
+    } = $props();
     const action = $derived(invitation ? `/invitations/${invitation.id}` : '/invitations');
 </script>
 
@@ -22,6 +28,16 @@
                 {/each}
             </select>
             {#if errors.category}<span class="text-red-700">{errors.category}</span>{/if}
+        </label>
+        <label class="grid gap-2 text-sm font-medium">
+            <span>Sub kategori <span class="font-normal text-gray-600">(opsional)</span></span>
+            <select name="sub_category" aria-invalid={Boolean(errors.sub_category)} class="form-input">
+                <option value="" selected={!invitation?.sub_category}>Tanpa sub kategori</option>
+                {#each sub_categories as value (value)}
+                    <option {value} selected={invitation?.sub_category === value}>{value}</option>
+                {/each}
+            </select>
+            {#if errors.sub_category}<span class="text-red-700">{errors.sub_category}</span>{/if}
         </label>
         <label class="grid gap-2 text-sm font-medium">
             <span>Nomor HP <span class="font-normal text-gray-600">(opsional)</span></span>

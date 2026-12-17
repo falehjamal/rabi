@@ -19,6 +19,10 @@
         </header>
         <dl class="grid gap-4">
             <div>
+                <dt class="text-sm text-gray-600">Sub kategori</dt>
+                <dd class="wrap-break-word">{invitation.sub_category || 'Belum diisi'}</dd>
+            </div>
+            <div>
                 <dt class="text-sm text-gray-600">Nomor HP</dt>
                 <dd class="wrap-break-word">{invitation.phone || 'Belum diisi'}</dd>
             </div>

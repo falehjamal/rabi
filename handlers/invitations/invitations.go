@@ -2,6 +2,7 @@ package invitations
 
 import (
 	"context"
+	"slices"
 	"strings"
 
 	"go.laravel.com/db"
@@ -16,24 +17,27 @@ import (
 )
 
 type invitationSummary struct {
-	ID       int64   `json:"id"`
-	Name     string  `json:"name"`
-	Category string  `json:"category"`
-	Phone    *string `json:"phone"`
+	ID          int64   `json:"id"`
+	Name        string  `json:"name"`
+	Category    string  `json:"category"`
+	SubCategory *string `json:"sub_category"`
+	Phone       *string `json:"phone"`
 }
 
 type filters struct {
-	Category string `json:"category"`
-	Search   string `json:"q"`
+	Category    string `json:"category"`
+	SubCategory string `json:"sub_category"`
+	Search      string `json:"q"`
 }
 
 var escapeLike = strings.NewReplacer("!", "!!", "%", "!%", "_", "!_")
 
 type invitationForm struct {
-	Name     string  `json:"name"`
-	Category string  `json:"category"`
-	Phone    *string `json:"phone"`
-	Address  *string `json:"address"`
+	Name        string  `json:"name"`
+	Category    string  `json:"category"`
+	SubCategory *string `json:"sub_category"`
+	Phone       *string `json:"phone"`
+	Address     *string `json:"address"`
 }
 
 func (f *invitationForm) Rules() validation.Rules {
@@ -41,6 +45,7 @@ func (f *invitationForm) Rules() validation.Rules {
 		rule.Field(&f.Name, rule.Required.Message("Isi nama undangan."), rule.Max(150).Message("Nama maksimal 150 karakter.")),
 		rule.Field(&f.Category, rule.Required.Message("Pilih kategori."),
 			rule.In(models.InvitationCategoryFaleh, models.InvitationCategoryMerdika).Message("Pilih kategori Faleh atau Merdika.")),
+		rule.Field(&f.SubCategory, rule.Max(40).Message("Sub kategori maksimal 40 karakter.")),
 		rule.Field(&f.Phone, rule.Max(40).Message("Nomor HP maksimal 40 karakter.")),
 		rule.Field(&f.Address, rule.Max(2000).Message("Alamat maksimal 2.000 karakter.")),
 	)
@@ -59,34 +64,25 @@ func Index(r *web.Request) *web.Response {
 	default:
 		filter.Category = ""
 	}
+	if slices.Contains(models.InvitationSubCategories, filter.SubCategory) {
+		query = query.WhereEq("sub_category", filter.SubCategory)
+	} else {
+		filter.SubCategory = ""
+	}
 	search := strings.TrimSpace(filter.Search)
 	if search != "" {
 		pattern := "%" + escapeLike.Replace(search) + "%"
 		query = query.WhereRaw(`(LOWER(name) LIKE LOWER(?) ESCAPE '!' OR
-			LOWER(phone) LIKE LOWER(?) ESCAPE '!' OR LOWER(address) LIKE LOWER(?) ESCAPE '!')`, pattern, pattern, pattern)
+			LOWER(phone) LIKE LOWER(?) ESCAPE '!' OR LOWER(address) LIKE LOWER(?) ESCAPE '!' OR
+			LOWER(sub_category) LIKE LOWER(?) ESCAPE '!')`, pattern, pattern, pattern, pattern)
 	}
-	page := r.Page(50)
-	list, err := query.Select("id", "name", "category", "phone").CursorPaginate[invitationSummary](r, page)
+	invitations, err := query.Select("id", "name", "category", "sub_category", "phone").Get[invitationSummary](r)
 	if err != nil {
 		return web.Fail(err)
 	}
-	if !page.Cursor.IsZero() && len(list.Items()) == 0 {
-		url := *r.URL
-		params := url.Query()
-		params.Del("cursor")
-		url.RawQuery = params.Encode()
-		return web.Redirect(url.RequestURI())
-	}
-	list = list.WithQueryString()
-	matched := len(list.Items())
-	if !page.Cursor.IsZero() || list.HasMorePages() {
-		matched, err = query.Count(r)
-		if err != nil {
-			return web.Fail(err)
-		}
-	}
+	matched := len(invitations)
 	total := matched
-	if filter.Category != "" || search != "" {
+	if filter.Category != "" || filter.SubCategory != "" || search != "" {
 		total, err = all.Count(r)
 		if err != nil {
 			return web.Fail(err)
@@ -94,14 +90,14 @@ func Index(r *web.Request) *web.Response {
 	}
 	head.Merge(r, head.Head{Title: "Daftar undangan", TitleTemplate: "%s"})
 	return inertia.Render("Invitations/Index", inertia.Props{
-		"invitations": list.Items(), "category": filter.Category, "search": search, "total": total, "matched": matched,
-		"previous": list.PreviousPageURL(), "next": list.NextPageURL(),
+		"invitations": invitations, "category": filter.Category, "sub_category": filter.SubCategory,
+		"search": search, "total": total, "matched": matched, "sub_categories": models.InvitationSubCategories,
 	})
 }
 
 func Create(r *web.Request) *web.Response {
 	head.Merge(r, head.Head{Title: "Tambah undangan", TitleTemplate: "%s"})
-	return inertia.Render("Invitations/Create", nil)
+	return inertia.Render("Invitations/Create", inertia.Props{"sub_categories": models.InvitationSubCategories})
 }
 
 func Store(r *web.Request) *web.Response {
@@ -109,7 +105,10 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	invitation := models.Invitation{Name: form.Name, Category: form.Category, Phone: form.Phone, Address: form.Address}
+	invitation := models.Invitation{
+		Name: form.Name, Category: form.Category, SubCategory: emptyToNil(form.SubCategory),
+		Phone: form.Phone, Address: form.Address,
+	}
 	if err := model.Create(r, &invitation); err != nil {
 		return web.Fail(err)
 	}
@@ -131,7 +130,9 @@ func Edit(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	head.Merge(r, head.Head{Title: "Ubah undangan", TitleTemplate: "%s"})
-	return inertia.Render("Invitations/Edit", inertia.Props{"invitation": invitation})
+	return inertia.Render("Invitations/Edit", inertia.Props{
+		"invitation": invitation, "sub_categories": models.InvitationSubCategories,
+	})
 }
 
 func Update(r *web.Request) *web.Response {
@@ -148,6 +149,7 @@ func Update(r *web.Request) *web.Response {
 		id = invitation.ID
 		invitation.Name = form.Name
 		invitation.Category = form.Category
+		invitation.SubCategory = emptyToNil(form.SubCategory)
 		invitation.Phone = form.Phone
 		invitation.Address = form.Address
 		return model.Save(ctx, &invitation)
@@ -180,4 +182,15 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	return web.RedirectRoute("invitations.index")
+}
+
+func emptyToNil(value *string) *string {
+	if value == nil {
+		return nil
+	}
+	trimmed := strings.TrimSpace(*value)
+	if trimmed == "" {
+		return nil
+	}
+	return &trimmed
 }

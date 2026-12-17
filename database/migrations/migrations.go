@@ -13,4 +13,5 @@ var All = []db.Migration{
 	{Name: "2026_12_11_000001_create_rundown_items_table", Run: createRundownItemsTable},
 	{Name: "2026_12_15_000000_create_todos_table", Run: createTodosTable},
 	{Name: "2026_12_15_000001_add_description_to_todos", Run: addDescriptionToTodos},
+	{Name: "2026_12_18_000000_add_sub_category_to_invitations", Run: addSubCategoryToInvitations},
 }
