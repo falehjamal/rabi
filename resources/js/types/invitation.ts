@@ -5,15 +5,7 @@ export const categoryNames = {
 
 export type Category = keyof typeof categoryNames;
 
-export const subCategoryOptions = [
-    'INSTALASI FARMASI',
-    'RS Other',
-    'STIFAR',
-    'SMP',
-    'SD',
-    'Perum',
-    'EX RS',
-] as const;
+export const subCategoryOptions = ['INSTALASI FARMASI', 'RS Other', 'STIFAR', 'SMP', 'SD', 'Perum', 'EX RS'] as const;
 
 export type SubCategory = (typeof subCategoryOptions)[number];
 
