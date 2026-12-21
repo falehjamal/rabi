@@ -48,7 +48,10 @@ func database(ctx context.Context) error {
 		}
 	}
 
-	return seedRundown(ctx)
+	if err := seedRundown(ctx); err != nil {
+		return err
+	}
+	return seedMerdikaBudgets(ctx)
 }
 
 func seedRundown(ctx context.Context) error {

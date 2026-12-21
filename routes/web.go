@@ -7,12 +7,13 @@ import (
 
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
-	"go.laravel.com/head"
 	"go.laravel.com/inertia"
 	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/handlers/budgetitems"
+	"app/handlers/budgets"
 	"app/handlers/invitationdeletions"
 	"app/handlers/invitations"
 	"app/handlers/login"
@@ -47,10 +48,16 @@ func Web(route *routing.Router, cfg *config.Config) {
 		})
 		route.Put("/invitations/{invitation}", invitations.Update).Name("invitations.update")
 		route.Get("/invitation-deletions", invitationdeletions.Index).Name("invitation-deletions.index")
-		route.Get("/rab", func(r *web.Request) *web.Response {
-			head.Merge(r, head.Head{Title: "RAB", TitleTemplate: "%s"})
-			return inertia.Render("Wedding/Placeholder", inertia.Props{"section": "rab"})
-		}).Name("rab.index")
+		route.Get("/rab", budgets.Index).Name("rab.index")
+		route.Get("/rab/create", budgets.Create).Name("rab.create")
+		route.Post("/rab", budgets.Store).Name("rab.store")
+		route.Get("/rab/{budget}", budgets.Show).Name("rab.show")
+		route.Get("/rab/{budget}/edit", budgets.Edit).Name("rab.edit")
+		route.Put("/rab/{budget}", budgets.Update).Name("rab.update")
+		route.Delete("/rab/{budget}", budgets.Destroy).Name("rab.destroy")
+		route.Post("/rab/{budget}/items", budgetitems.Store).Name("rab-items.store")
+		route.Put("/rab-items/{item}", budgetitems.Update).Name("rab-items.update")
+		route.Delete("/rab-items/{item}", budgetitems.Destroy).Name("rab-items.destroy")
 		route.Get("/rundown", rundown.Index).Name("rundown.index")
 		route.Put("/rundown", rundownpages.Update).Name("rundown.update")
 		route.Post("/rundown-items", rundownitems.Store).Name("rundown-items.store")
