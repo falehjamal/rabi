@@ -3,12 +3,13 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { distanceLabel } from './geo';
 import type { Offset } from './geo';
-import { gate, mapRadius, places } from './venue';
+import { edgeDistance, gate, mapRadius, places } from './venue';
 import { add, ball, colors, createMap, cylinder, disposeMaterials, rotationFor } from './venue-models';
 
 export interface VenueScene {
     walkTo(position: Offset, accuracy: number): void;
     face(heading: number): void;
+    showAll(all: boolean): void;
     destroy(): void;
 }
 
@@ -18,9 +19,13 @@ const labelDistance = 260;
 const followDistance = 75;
 
 // Tamu di luar peta berdiri di tepinya. Kamera di belakangnya menghadap gedung, jadi keduanya tetap terlihat.
-const farDistance = 500;
+const farZoom = 1.45;
 const farTilt = 0.925;
 const farFocus = 0.58;
+
+// Pandangan awal: gedung, KSH, Dishub, dan rumah mempelai wanita terlihat sekaligus.
+const overviewFocus = new THREE.Vector3(-60, 0, -80);
+const overviewOrbit = new THREE.Spherical().setFromVector3(new THREE.Vector3(485, 386, 42));
 
 // Karakter digambar terakhir di lapisan sendiri, supaya tidak hilang saat GPS meleset ke dalam bangunan.
 const guestLayer = 1;
@@ -106,19 +111,25 @@ export function createVenueScene(container: HTMLElement): VenueScene {
     accuracyRing.visible = false;
     scene.add(accuracyRing);
 
-    const camera = new THREE.PerspectiveCamera(45, 1, 2, 1600);
-    camera.position.set(-190, 300, 155);
+    const camera = new THREE.PerspectiveCamera(45, 1, 2, 2400);
+    camera.position.setFromSpherical(overviewOrbit).add(overviewFocus);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enablePan = false;
     controls.minDistance = 18;
-    controls.maxDistance = 620;
+    controls.maxDistance = 1050;
     controls.maxPolarAngle = Math.PI * 0.44;
-    controls.target.set(-22, 0, -78);
+    controls.target.copy(overviewFocus);
 
     const destination = start.clone();
     let facing = guest.rotation.y;
-    let view: 'idle' | 'far' | 'near' = 'idle';
+    let area: 'far' | 'near' | undefined;
+    let view: 'all' | 'far' | 'near' = 'all';
+    let all = false;
     let guided = false;
+    const aim = () => {
+        view = all || !area ? 'all' : area;
+        guided = true;
+    };
     controls.addEventListener('start', () => (guided = false));
 
     const resize = new ResizeObserver(() => {
@@ -134,6 +145,7 @@ export function createVenueScene(container: HTMLElement): VenueScene {
     const timer = new THREE.Timer();
     const step = new THREE.Vector3();
     const orbit = new THREE.Spherical();
+    const goal = new THREE.Spherical();
     let stride = 0;
 
     renderer.setAnimationLoop((time) => {
@@ -151,24 +163,28 @@ export function createVenueScene(container: HTMLElement): VenueScene {
         legs[0].rotation.x = arms[1].rotation.x = swing;
         legs[1].rotation.x = arms[0].rotation.x = -swing;
         body.position.y = Math.abs(Math.sin(stride)) * 0.18;
-        guest.scale.setScalar(THREE.MathUtils.clamp(camera.position.distanceTo(guest.position) / 45, 1.5, 5));
+        guest.scale.setScalar(THREE.MathUtils.clamp(camera.position.distanceTo(guest.position) / 45, 1.5, 10));
         accuracyRing.position.x = guest.position.x;
         accuracyRing.position.z = guest.position.z;
 
-        if (view !== 'idle') {
-            if (view === 'near') step.copy(guest.position);
-            else step.copy(destination).multiplyScalar(farFocus);
-            step.sub(controls.target).multiplyScalar(ease);
-            controls.target.add(step);
-            camera.position.add(step);
-        }
+        if (view === 'near') step.copy(guest.position);
+        else if (view === 'far') step.copy(destination).multiplyScalar(farFocus);
+        else step.copy(overviewFocus);
+        step.sub(controls.target).multiplyScalar(ease);
+        controls.target.add(step);
+        camera.position.add(step);
         if (guided) {
             orbit.setFromVector3(step.copy(camera.position).sub(controls.target));
-            orbit.radius = THREE.MathUtils.lerp(orbit.radius, view === 'far' ? farDistance : followDistance, ease);
-            if (view === 'far') {
-                const swivel = Math.atan2(destination.x, destination.z) - orbit.theta;
+            if (view === 'near') {
+                orbit.radius = THREE.MathUtils.lerp(orbit.radius, followDistance, ease);
+            } else {
+                if (view === 'far') {
+                    goal.set(destination.length() * farZoom, farTilt, Math.atan2(destination.x, destination.z));
+                } else goal.copy(overviewOrbit);
+                const swivel = goal.theta - orbit.theta;
                 orbit.theta += Math.atan2(Math.sin(swivel), Math.cos(swivel)) * ease;
-                orbit.phi = THREE.MathUtils.lerp(orbit.phi, farTilt, ease);
+                orbit.phi = THREE.MathUtils.lerp(orbit.phi, goal.phi, ease);
+                orbit.radius = THREE.MathUtils.lerp(orbit.radius, goal.radius, ease);
             }
             camera.position.setFromSpherical(orbit).add(controls.target);
         }
@@ -188,17 +204,23 @@ export function createVenueScene(container: HTMLElement): VenueScene {
     return {
         walkTo(position, accuracy) {
             const distance = Math.hypot(position.x, position.z);
-            const inside = distance <= mapRadius;
+            const edge = edgeDistance(position);
+            const inside = distance <= edge;
             name.element.textContent = `Kamu · ${distanceLabel(distance)}`;
-            destination.set(position.x, 0, position.z).clampLength(0, mapRadius - 5);
+            destination.set(position.x, 0, position.z).clampLength(0, edge - 5);
             accuracyRing.scale.setScalar(Math.min(accuracy, mapRadius));
             accuracyRing.visible = inside;
             const next = inside ? 'near' : 'far';
-            if (view !== next) guided = true;
-            view = next;
+            if (area === next) return;
+            area = next;
+            aim();
         },
         face(heading) {
             facing = rotationFor(heading);
+        },
+        showAll(value) {
+            all = value;
+            aim();
         },
         destroy() {
             renderer.setAnimationLoop(null);

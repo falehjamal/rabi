@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Offset } from './geo';
-// Diolah dari OpenStreetMap (ODbL), radius 350 m dari venuePoint. Rumah di perumahan timur dan selatan gedung
-// serta letak pohon adalah perkiraan, karena belum dipetakan di sana.
+// Diolah dari OpenStreetMap (ODbL), radius mapRadius dari mapCenter. Jalannya asli, tetapi sebagian besar rumah
+// di perumahan dan letak pohon adalah perkiraan, karena belum dipetakan di sana.
 import surroundings from './surroundings.json';
-import { gate, mapRadius, venueHeading } from './venue';
+import { brideHome, gate, mapCenter, mapRadius, venueHeading } from './venue';
 
 export type Vector = [number, number, number];
 
@@ -40,6 +40,9 @@ export const colors = {
     leaf: '#7f9a5b',
     leafDeep: '#668048',
     janur: '#ecc94f',
+    home: '#a5cf9c',
+    homeTrim: '#4f9a72',
+    homeRoof: '#a65a40',
     blossom: '#e9a6a0',
     skin: '#e8b48c',
     hair: '#33291f',
@@ -262,7 +265,7 @@ function addJanur(parent: THREE.Object3D, x: number, lean: number): void {
 }
 
 function addLand(map: THREE.Group): void {
-    cylinder(map, colors.ground, [mapRadius, mapRadius, 2], [0, -1, 0], 64);
+    cylinder(map, colors.ground, [mapRadius, mapRadius, 2], [mapCenter.x, -1, mapCenter.z], 96);
     const kinds: Record<string, [string, number]> = {
         field: [colors.field, 0.05],
         grass: [colors.grass, 0.08],
@@ -380,6 +383,53 @@ function addMosque(map: THREE.Group): void {
     cylinder(mosque, colors.beam, [0.1, 0.3, 2], [2.5, 14.9, -3], 6);
 }
 
+// Bagian depan (z positif) menghadap Jl. Indrakila.
+function addBrideHome(map: THREE.Group): void {
+    const home = site(map, brideHome, 24);
+    box(home, colors.court, [16, 0.4, 16], [0, 0.2, 0.6]);
+    box(home, colors.home, [14, 3.8, 9], [0, 2.1, -2.5]);
+    hipRoof(
+        home,
+        colors.homeRoof,
+        rectangle(14, 9).map(({ x, z }) => ({ x, z: z - 2.5 })),
+        4,
+        3.6,
+        1,
+    );
+
+    box(home, colors.home, [5.6, 3.8, 3.4], [-2.6, 2.1, 3.2]);
+    faces(home, colors.homeTrim, [
+        [
+            [-5.4, 4, 4.9],
+            [0.2, 4, 4.9],
+            [-2.6, 6.6, 4.9],
+        ],
+    ]);
+    for (const side of [-1, 1]) {
+        faces(home, colors.homeRoof, [
+            [
+                [-2.6, 6.9, 5.5],
+                [-2.6 + side * 3.4, 3.8, 5.5],
+                [-2.6 + side * 3.4, 3.8, -2],
+                [-2.6, 6.9, -2],
+            ],
+        ]);
+    }
+    box(home, colors.wood, [1.5, 2.6, 0.3], [-1.4, 1.6, 4.9]);
+    box(home, colors.line, [1.7, 1.5, 0.3], [-3.9, 2.3, 4.9]);
+
+    box(home, colors.homeRoof, [6, 0.3, 5.6], [3.9, 3.9, 4.2]);
+    for (const x of [1.3, 6.5]) box(home, colors.homeTrim, [0.35, 3.6, 0.35], [x, 2, 6.7]);
+
+    box(home, colors.cream, [8.4, 1.4, 0.4], [-3.8, 0.9, 8.4]);
+    box(home, colors.homeTrim, [5.4, 1.6, 0.2], [3.8, 1.1, 8.4]);
+    for (const x of [0.7, 7]) box(home, colors.cream, [0.8, 2.2, 0.8], [x, 1.3, 8.4]);
+    const welcome = new THREE.Group();
+    welcome.position.set(3.8, 0, 9);
+    home.add(welcome);
+    for (const side of [-1, 1]) addJanur(welcome, side * 4, -side);
+}
+
 // Denah aula: persegi 37 m yang sudut depannya terpotong untuk serambi.
 const hallRing: Offset[] = [
     { x: -6.5, z: 19.7 },
@@ -482,6 +532,7 @@ export function createMap(): { map: THREE.Group; hallTop: THREE.Group } {
     addHospitalDetails(map);
     addDishub(map);
     addMosque(map);
+    addBrideHome(map);
 
     const center = { x: 0, z: 0 };
     const hall = site(map, center, venueHeading);

@@ -4,7 +4,7 @@
     import SiteLayout from '../../layouts/SiteLayout.svelte';
     import { directionName, distanceLabel, headingOf, offsetBetween } from '../../lib/geo';
     import type { GeoPoint, Offset } from '../../lib/geo';
-    import { gate, mapRadius, venuePoint, venueRadius } from '../../lib/venue';
+    import { edgeDistance, gate, venuePoint, venueRadius } from '../../lib/venue';
     import { createVenueScene } from '../../lib/venue-scene';
     import type { VenueScene } from '../../lib/venue-scene';
 
@@ -24,6 +24,7 @@
     let scene: VenueScene | undefined;
     let supported = $state(true);
     let tracking = $state(false);
+    let overview = $state(true);
     let message = $state(invitation);
 
     let watchId: number | undefined;
@@ -56,6 +57,7 @@
             return;
         }
         tracking = true;
+        look(false);
         message = 'Mencari sinyal GPS…';
         void startCompass();
         watchId = navigator.geolocation.watchPosition(onPosition, onPositionError, {
@@ -73,6 +75,11 @@
         compassReady = false;
         tracking = false;
         message = invitation;
+    }
+
+    function look(all: boolean): void {
+        overview = all;
+        scene?.showAll(all);
     }
 
     async function startCompass(): Promise<void> {
@@ -117,7 +124,7 @@
         const distance = Math.hypot(position.x, position.z);
         if (distance <= venueRadius) return `Kamu sudah di area gedung. ${signal}`;
         const where = `Kamu ${distanceLabel(distance)} di sebelah ${directionName(headingOf(position))} gedung.`;
-        return distance <= mapRadius
+        return distance <= edgeDistance(position)
             ? `${where} Gerbangnya di Jl. P. Sudirman, seberang KSH.`
             : `${where} Ikuti rute Google Maps sampai dekat lokasi.`;
     }
@@ -148,7 +155,15 @@
         >
             © OpenStreetMap
         </a>
-        {#if !supported}
+        {#if supported}
+            <button
+                type="button"
+                onclick={() => look(!(tracking && overview))}
+                class="absolute bottom-2 left-2 inline-flex min-h-11 items-center rounded-full bg-white px-4 text-xs font-semibold text-wedding-olive-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wedding-olive"
+            >
+                {tracking && overview ? 'Posisiku' : 'Lihat semua'}
+            </button>
+        {:else}
             <p class="absolute inset-0 flex items-center justify-center p-6 text-center text-sm">
                 Peta 3D tidak bisa dibuka di perangkat ini. Rute tetap bisa dibuka lewat Google Maps.
             </p>
