@@ -22,6 +22,7 @@ import (
 	"app/handlers/rundownmoves"
 	"app/handlers/rundownpages"
 	"app/handlers/site"
+	"app/handlers/sitemaps"
 	"app/handlers/siterundown"
 	"app/handlers/todocompletions"
 	"app/handlers/todos"
@@ -77,6 +78,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 	route.Get("/site", site.Show).Name("site.home")
 	route.Get("/site/rundown", siterundown.Show).Name("site.rundown")
+	route.Get("/site/maps", sitemaps.Show).Name("site.maps")
 
 	route.Fallback(func(*web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)
