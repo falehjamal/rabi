@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Offset } from './geo';
-// Diolah dari OpenStreetMap (ODbL), radius mapRadius dari mapCenter. Jalannya asli, tetapi sebagian besar rumah
+import { createRoads } from './map-roads';
+// Diolah dari OpenStreetMap (ODbL), radius 520 m di sekitar gedung. Jalannya asli, tetapi sebagian besar rumah
 // di perumahan dan letak pohon adalah perkiraan, karena belum dipetakan di sana.
 import surroundings from './surroundings.json';
-import { brideHome, gate, mapCenter, mapRadius, venueHeading } from './venue';
+import { brideHome, gate, mapBounds, venueHeading } from './venue';
 
 export type Vector = [number, number, number];
 
@@ -14,6 +15,7 @@ export const colors = {
     grass: '#b7c795',
     scrub: '#a3b97e',
     field: '#dcd796',
+    water: '#a5cdd6',
     road: '#7f7f7c',
     lane: '#b3b1a8',
     paved: '#c8c5bb',
@@ -48,14 +50,25 @@ export const colors = {
     hair: '#33291f',
     shirt: '#e07a3f',
     trousers: '#3b3a45',
+    fish: '#7fa6b8',
 };
 
-const houseRoofs = ['#c4694a', '#b9593f', '#cf7f5c', '#a9614a'];
+export const houseRoofs = ['#c4694a', '#b9593f', '#cf7f5c', '#a9614a'];
 const carColors = [colors.line, colors.red, colors.pane, colors.janur, colors.trousers];
+
+// Warna dan ketinggian tiap jenis lahan.
+export const areaKinds: Record<string, [string, number]> = {
+    field: [colors.field, 0.05],
+    grass: [colors.grass, 0.08],
+    wood: [colors.scrub, 0.11],
+    water: [colors.water, 0.125],
+    paved: [colors.paved, 0.14],
+    court: [colors.court, 0.23],
+};
 
 const materials = new Map<string, THREE.MeshLambertMaterial>();
 
-function paint(color: string): THREE.MeshLambertMaterial {
+export function paint(color: string): THREE.MeshLambertMaterial {
     let material = materials.get(color);
     if (!material) {
         material = new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide });
@@ -81,7 +94,7 @@ export function add(
     return mesh;
 }
 
-function box(parent: THREE.Object3D, color: string, size: Vector, position: Vector): THREE.Mesh {
+export function box(parent: THREE.Object3D, color: string, size: Vector, position: Vector): THREE.Mesh {
     return add(parent, new THREE.BoxGeometry(...size), color, position);
 }
 
@@ -117,7 +130,7 @@ function site(parent: THREE.Object3D, { x, z }: Offset, heading: number): THREE.
 }
 
 // Ratusan mesh kecil digabung per warna supaya ringan digambar di ponsel.
-function bake(source: THREE.Group): THREE.Group {
+export function bake(source: THREE.Group): THREE.Group {
     source.updateMatrixWorld(true);
     const byMaterial = new Map<THREE.Material, THREE.BufferGeometry[]>();
     source.traverse((object) => {
@@ -156,27 +169,13 @@ function outline(ring: Offset[]): THREE.Shape {
     return new THREE.Shape(ring.map(({ x, z }) => new THREE.Vector2(x, -z)));
 }
 
-function slab(parent: THREE.Object3D, color: string, ring: Offset[], y: number, height: number): void {
+export function slab(parent: THREE.Object3D, color: string, ring: Offset[], y: number, height: number): void {
     const geometry = new THREE.ExtrudeGeometry(outline(ring), { depth: height, bevelEnabled: false });
     add(parent, geometry.rotateX(-Math.PI / 2), color, [0, y, 0]);
 }
 
-function flat(parent: THREE.Object3D, color: string, ring: Offset[], y: number): void {
+export function flat(parent: THREE.Object3D, color: string, ring: Offset[], y: number): void {
     add(parent, new THREE.ShapeGeometry(outline(ring)).rotateX(-Math.PI / 2), color, [0, y, 0]);
-}
-
-function ribbon(parent: THREE.Object3D, color: string, line: Offset[], width: number, y: number): void {
-    for (let index = 1; index < line.length; index++) {
-        const from = line[index - 1];
-        const to = line[index];
-        const length = Math.hypot(to.x - from.x, to.z - from.z);
-        const strip = new THREE.PlaneGeometry(length, width).rotateX(-Math.PI / 2);
-        add(parent, strip, color, [(from.x + to.x) / 2, y, (from.z + to.z) / 2]).rotation.y = -Math.atan2(
-            to.z - from.z,
-            to.x - from.x,
-        );
-        add(parent, new THREE.CircleGeometry(width / 2, 10).rotateX(-Math.PI / 2), color, [to.x, y, to.z]);
-    }
 }
 
 function faces(parent: THREE.Object3D, color: string, corners: Vector[][]): void {
@@ -188,7 +187,14 @@ function faces(parent: THREE.Object3D, color: string, corners: Vector[][]): void
 }
 
 // Atap limas dari denah segi empat, dengan bubungan sejajar sisi panjang.
-function hipRoof(parent: THREE.Object3D, color: string, ring: Offset[], y: number, rise: number, eave = 0.7): void {
+export function hipRoof(
+    parent: THREE.Object3D,
+    color: string,
+    ring: Offset[],
+    y: number,
+    rise: number,
+    eave = 0.7,
+): void {
     const center = middle(ring);
     const wide = ring.map(({ x, z }): Vector => {
         const reach = 1 + eave / (Math.hypot(x - center.x, z - center.z) || 1);
@@ -215,7 +221,7 @@ function hipRoof(parent: THREE.Object3D, color: string, ring: Offset[], y: numbe
     ]);
 }
 
-function rectangle(width: number, depth: number): Offset[] {
+export function rectangle(width: number, depth: number): Offset[] {
     return [
         { x: -width / 2, z: -depth / 2 },
         { x: width / 2, z: -depth / 2 },
@@ -224,7 +230,7 @@ function rectangle(width: number, depth: number): Offset[] {
     ];
 }
 
-function addTree(parent: THREE.Object3D, x: number, z: number, size: number): void {
+export function addTree(parent: THREE.Object3D, x: number, z: number, size: number): void {
     cylinder(parent, colors.wood, [0.3 * size, 0.45 * size, 3 * size], [x, 1.5 * size, z], 5);
     ball(parent, colors.leaf, 2.4 * size, [x, 4.4 * size, z], 1);
     ball(parent, colors.leafDeep, 1.6 * size, [x + 1.2 * size, 3.7 * size, z + 0.8 * size], 1);
@@ -245,7 +251,7 @@ function addTruck(parent: THREE.Object3D, color: string, position: Offset, headi
     for (const end of [-3, 0, 3]) box(truck, colors.trousers, [2.6, 0.9, 1], [0, 0.5, end]);
 }
 
-function addFlag(parent: THREE.Object3D, x: number, z: number): void {
+export function addFlag(parent: THREE.Object3D, x: number, z: number): void {
     cylinder(parent, colors.line, [0.12, 0.12, 10], [x, 5, z], 6);
     box(parent, colors.red, [2.8, 0.9, 0.1], [x + 1.5, 9.4, z]);
     box(parent, colors.line, [2.8, 0.9, 0.1], [x + 1.5, 8.5, z]);
@@ -265,21 +271,11 @@ function addJanur(parent: THREE.Object3D, x: number, lean: number): void {
 }
 
 function addLand(map: THREE.Group): void {
-    cylinder(map, colors.ground, [mapRadius, mapRadius, 2], [mapCenter.x, -1, mapCenter.z], 96);
-    const kinds: Record<string, [string, number]> = {
-        field: [colors.field, 0.05],
-        grass: [colors.grass, 0.08],
-        wood: [colors.scrub, 0.11],
-        paved: [colors.paved, 0.14],
-        court: [colors.court, 0.23],
-    };
-    for (const area of surroundings.areas) flat(map, kinds[area.kind][0], readPoints(area.ring), kinds[area.kind][1]);
-
-    for (const road of surroundings.roads) {
-        const line = readPoints(road.line);
-        ribbon(map, road.main ? colors.road : colors.lane, line, road.width, road.main ? 0.2 : 0.17);
-        if (road.main) addDashes(map, line);
-    }
+    const { west, east, north, south } = mapBounds;
+    box(map, colors.ground, [east - west, 30, south - north], [(west + east) / 2, -15, (north + south) / 2]);
+    for (const { kind, ring } of surroundings.areas)
+        flat(map, areaKinds[kind][0], readPoints(ring), areaKinds[kind][1]);
+    for (const road of surroundings.roads) if (road.main) addDashes(map, readPoints(road.line));
     for (const tree of surroundings.trees.split(' ')) {
         const [x, z, size] = tree.split(',').map(Number);
         addTree(map, x, z, size);
@@ -525,7 +521,14 @@ function addHallTop(hall: THREE.Group): void {
     }
 }
 
-export function createMap(): { map: THREE.Group; hallTop: THREE.Group } {
+function createSurroundingRoads(main: boolean): THREE.Mesh {
+    const roads = surroundings.roads
+        .filter((road) => road.main === main)
+        .map(({ line, width }) => ({ line: readPoints(line), width }));
+    return createRoads(roads, main ? colors.road : colors.lane, main ? 0.2 : 0.17);
+}
+
+export function createMap(): { map: THREE.Group; hall: THREE.Group; hallTop: THREE.Group } {
     const map = new THREE.Group();
     addLand(map);
     addBuildings(map);
@@ -533,18 +536,20 @@ export function createMap(): { map: THREE.Group; hallTop: THREE.Group } {
     addDishub(map);
     addMosque(map);
     addBrideHome(map);
-
-    const center = { x: 0, z: 0 };
-    const hall = site(map, center, venueHeading);
-    addHallFloor(hall);
-    addPorch(hall);
     const entrance = site(map, gate, 318);
     for (const side of [-1, 1]) {
         box(entrance, colors.cream, [1.3, 4, 1.3], [side * 5.5, 2, 0]);
         addJanur(entrance, side * 7, -side);
     }
+    const baked = bake(map);
+    baked.add(createSurroundingRoads(false), createSurroundingRoads(true));
 
+    const center = { x: 0, z: 0 };
+    const floor = new THREE.Group();
+    const hall = site(floor, center, venueHeading);
+    addHallFloor(hall);
+    addPorch(hall);
     const top = new THREE.Group();
     addHallTop(site(top, center, venueHeading));
-    return { map: bake(map), hallTop: bake(top) };
+    return { map: baked, hall: bake(floor), hallTop: bake(top) };
 }

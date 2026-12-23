@@ -6,6 +6,16 @@ interface Place extends Offset {
     major?: boolean;
 }
 
+export type LandmarkKind = 'monument' | 'square' | 'pendopo' | 'stadium' | 'hospital' | 'terminal' | 'market';
+
+// far: tetap terlihat di peta seluruh kota, modelnya membesar saat dilihat dari jauh.
+interface Landmark extends Place {
+    kind: LandmarkKind;
+    heading: number;
+    size: number;
+    far?: boolean;
+}
+
 // Titik tengah aula Gedung IPHI (Gedung Haji Pati) menurut OpenStreetMap. Selisihnya dengan Google Maps sekitar 5 m.
 export const venuePoint: GeoPoint = { latitude: -6.761393, longitude: 111.015358 };
 
@@ -15,18 +25,24 @@ export const venueHeading = 342;
 // Area gedung, dalam meter dari titik tengah aula.
 export const venueRadius = 65;
 
+// Sedekat ini petunjuk rute beralih ke letak gerbang, dalam meter.
+export const nearbyRadius = 700;
+
 // Semua posisi dalam meter dari venuePoint: x ke timur, z ke selatan.
 export const gate: Offset = { x: -30, z: -55 };
 export const brideHome: Offset = { x: -416, z: -123 };
 
-// Peta berpusat di antara gedung dan rumah mempelai wanita.
-export const mapCenter: Offset = { x: -170, z: -40 };
-export const mapRadius = 520;
+// Batas peta: Tugu Bandeng di barat, RS Fastabiq di utara, Jalan Lingkar di timur dan selatan.
+export const mapBounds = { west: -2800, east: 5480, north: -3880, south: 3740 };
+
+export function insideMap({ x, z }: Offset): boolean {
+    return x > mapBounds.west && x < mapBounds.east && z > mapBounds.north && z < mapBounds.south;
+}
 
 // Jarak dari gedung sampai tepi peta, ke arah posisi itu.
 export function edgeDistance({ x, z }: Offset): number {
-    const along = (x * mapCenter.x + z * mapCenter.z) / (Math.hypot(x, z) || 1);
-    return along + Math.sqrt(along ** 2 + mapRadius ** 2 - mapCenter.x ** 2 - mapCenter.z ** 2);
+    const { west, east, north, south } = mapBounds;
+    return Math.hypot(x, z) * Math.min(Math.max(west / x, east / x), Math.max(north / z, south / z));
 }
 
 export const places: Place[] = [
@@ -47,4 +63,26 @@ export const places: Place[] = [
     { name: 'Bappeda', x: -156, z: 83, height: 12 },
     { name: 'Mal Pelayanan Publik', x: -445, z: 345, height: 12 },
     { name: 'Pengadilan Negeri', x: 220, z: -199, height: 12 },
+];
+
+export const landmarks: Landmark[] = [
+    { name: 'Tugu Bandeng', kind: 'monument', x: -2495, z: 1955, heading: 135, size: 34, height: 30, far: true },
+    { name: 'RS Fastabiq', kind: 'hospital', x: 4016, z: -3629, heading: 285, size: 74, height: 33, far: true },
+    { name: 'Alun-Alun Pati', kind: 'square', x: 2727, z: -882, heading: 191, size: 112, height: 14, far: true },
+    { name: 'Stadion Joyokusumo', kind: 'stadium', x: 1161, z: -2484, heading: 180, size: 200, height: 36, far: true },
+    { name: 'RSUD Soewondo', kind: 'hospital', x: 3218, z: -2660, heading: 28, size: 74, height: 33, far: true },
+    {
+        name: 'Terminal Kembang Joyo',
+        kind: 'terminal',
+        x: 3563,
+        z: -450,
+        heading: 167,
+        size: 106,
+        height: 14,
+        far: true,
+    },
+    { name: 'Plaza Pragolo', kind: 'market', x: -634, z: 497, heading: 319, size: 88, height: 18 },
+    { name: 'Pendopo Kabupaten', kind: 'pendopo', x: 2771, z: -1106, heading: 180, size: 60, height: 20 },
+    { name: 'RS Mitra Bangsa', kind: 'hospital', x: 1566, z: -2150, heading: 180, size: 74, height: 33 },
+    { name: 'Pasar Puri Baru', kind: 'market', x: 1495, z: -1637, heading: 5, size: 88, height: 18 },
 ];

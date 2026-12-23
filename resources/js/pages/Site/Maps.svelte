@@ -4,9 +4,9 @@
     import SiteLayout from '../../layouts/SiteLayout.svelte';
     import { directionName, distanceLabel, headingOf, offsetBetween } from '../../lib/geo';
     import type { GeoPoint, Offset } from '../../lib/geo';
-    import { edgeDistance, gate, venuePoint, venueRadius } from '../../lib/venue';
+    import { gate, nearbyRadius, venuePoint, venueRadius } from '../../lib/venue';
     import { createVenueScene } from '../../lib/venue-scene';
-    import type { VenueScene } from '../../lib/venue-scene';
+    import type { MapView, VenueScene } from '../../lib/venue-scene';
 
     // Safari iOS memakai properti kompas sendiri. iOS dan Chrome baru meminta izin sensor lebih dulu.
     interface CompassEvent extends DeviceOrientationEvent {
@@ -24,7 +24,6 @@
     let scene: VenueScene | undefined;
     let supported = $state(true);
     let tracking = $state(false);
-    let overview = $state(true);
     let message = $state(invitation);
 
     let watchId: number | undefined;
@@ -57,7 +56,7 @@
             return;
         }
         tracking = true;
-        look(false);
+        scene?.look('guest');
         message = 'Mencari sinyal GPS…';
         void startCompass();
         watchId = navigator.geolocation.watchPosition(onPosition, onPositionError, {
@@ -75,11 +74,6 @@
         compassReady = false;
         tracking = false;
         message = invitation;
-    }
-
-    function look(all: boolean): void {
-        overview = all;
-        scene?.showAll(all);
     }
 
     async function startCompass(): Promise<void> {
@@ -124,7 +118,7 @@
         const distance = Math.hypot(position.x, position.z);
         if (distance <= venueRadius) return `Kamu sudah di area gedung. ${signal}`;
         const where = `Kamu ${distanceLabel(distance)} di sebelah ${directionName(headingOf(position))} gedung.`;
-        return distance <= edgeDistance(position)
+        return distance <= nearbyRadius
             ? `${where} Gerbangnya di Jl. P. Sudirman, seberang KSH.`
             : `${where} Ikuti rute Google Maps sampai dekat lokasi.`;
     }
@@ -139,6 +133,16 @@
     }
 </script>
 
+{#snippet viewButton(text: string, view: MapView)}
+    <button
+        type="button"
+        onclick={() => scene?.look(view)}
+        class="inline-flex min-h-11 items-center rounded-full bg-white px-4 text-xs font-semibold text-wedding-olive-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wedding-olive"
+    >
+        {text}
+    </button>
+{/snippet}
+
 <SiteLayout fill>
     <header class="flex shrink-0 flex-col items-center gap-1 text-center">
         <p class="text-sm text-wedding-olive-deep">Peta lokasi</p>
@@ -146,23 +150,24 @@
     </header>
 
     <div class="relative mt-4 min-h-0 flex-1 overflow-hidden rounded-2xl bg-wedding-card">
-        <div bind:this={stage} class="absolute inset-0" role="img" aria-label="Peta kartun gedung resepsi dan sekitarnya"></div>
+        <div bind:this={stage} class="absolute inset-0" role="img" aria-label="Peta kartun gedung resepsi dan Kota Pati di sekitarnya"></div>
         <a
             href="https://www.openstreetmap.org/copyright"
             target="_blank"
             rel="noopener"
-            class="absolute right-2 bottom-2 rounded-full bg-white px-2 py-0.5 text-[10px] text-wedding-ink"
+            class="absolute top-2 right-2 rounded-full bg-white px-2 py-0.5 text-[10px] text-wedding-ink"
         >
             © OpenStreetMap
         </a>
         {#if supported}
-            <button
-                type="button"
-                onclick={() => look(!(tracking && overview))}
-                class="absolute bottom-2 left-2 inline-flex min-h-11 items-center rounded-full bg-white px-4 text-xs font-semibold text-wedding-olive-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wedding-olive"
-            >
-                {tracking && overview ? 'Posisiku' : 'Lihat semua'}
-            </button>
+            <div class="absolute bottom-2 left-2 flex gap-1.5">
+                {@render viewButton('Lihat semua', 'all')}
+                {#if tracking}
+                    {@render viewButton('Posisiku', 'guest')}
+                {:else}
+                    {@render viewButton('Gedung', 'hall')}
+                {/if}
+            </div>
         {:else}
             <p class="absolute inset-0 flex items-center justify-center p-6 text-center text-sm">
                 Peta 3D tidak bisa dibuka di perangkat ini. Rute tetap bisa dibuka lewat Google Maps.

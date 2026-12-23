@@ -1,15 +1,19 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
+import { createCity, createLandmark } from './city-models';
 import { distanceLabel } from './geo';
 import type { Offset } from './geo';
-import { edgeDistance, gate, mapRadius, places } from './venue';
+import { pixelSize } from './map-roads';
+import { edgeDistance, gate, insideMap, landmarks, mapBounds, places } from './venue';
 import { add, ball, colors, createMap, cylinder, disposeMaterials, rotationFor } from './venue-models';
+
+export type MapView = 'all' | 'hall' | 'guest';
 
 export interface VenueScene {
     walkTo(position: Offset, accuracy: number): void;
     face(heading: number): void;
-    showAll(all: boolean): void;
+    look(view: MapView): void;
     destroy(): void;
 }
 
@@ -24,11 +28,34 @@ const farTilt = 0.925;
 const farFocus = 0.58;
 
 // Pandangan awal: gedung, KSH, Dishub, dan rumah mempelai wanita terlihat sekaligus.
-const overviewFocus = new THREE.Vector3(-60, 0, -80);
-const overviewOrbit = new THREE.Spherical().setFromVector3(new THREE.Vector3(485, 386, 42));
+const hallFocus = new THREE.Vector3(-60, 0, -80);
+const hallOrbit = new THREE.Spherical().setFromVector3(new THREE.Vector3(485, 386, 42));
+
+// Pandangan seluruh kota, dengan utara di atas.
+const cityWidth = mapBounds.east - mapBounds.west;
+const cityDepth = mapBounds.south - mapBounds.north;
+const cityFocus = new THREE.Vector3((mapBounds.west + mapBounds.east) / 2, 0, (mapBounds.north + mapBounds.south) / 2);
+const cityTilt = 0.5;
+
+// Sejauh ini gedung dan bangunan penting mulai membesar, supaya tetap terlihat di peta seluruh kota.
+// Jarak mulainya sebanding dengan ukuran model, jadi dari jauh semuanya tampak hampir sama besar.
+const hallGrowth = 800;
+const landmarkGrowth = 24;
+const landmarkReach = 5000;
+
+// Karakter tamu baru tampil di peta kota setelah posisinya diketahui.
+const placeholderDistance = 1500;
+
+// Lingkaran akurasi GPS tidak digambar lebih besar dari ini, dalam meter.
+const maxAccuracy = 520;
 
 // Karakter digambar terakhir di lapisan sendiri, supaya tidak hilang saat GPS meleset ke dalam bangunan.
 const guestLayer = 1;
+
+interface Sign {
+    tag: CSS2DObject;
+    reach: number;
+}
 
 function label(text: string, look: 'guest' | 'major' | 'minor'): CSS2DObject {
     const element = document.createElement('span');
@@ -85,15 +112,39 @@ export function createVenueScene(container: HTMLElement): VenueScene {
     for (const light of [daylight, sun]) light.layers.enable(guestLayer);
     scene.add(daylight, sun);
 
-    const { map, hallTop } = createMap();
-    scene.add(map, hallTop);
-    const minorTags: CSS2DObject[] = [];
-    for (const place of places) {
-        const tag = label(place.name, place.major ? 'major' : 'minor');
-        tag.position.set(place.x, place.height, place.z);
+    const { map, hall, hallTop } = createMap();
+    scene.add(map, hall, hallTop);
+    // Urutannya prioritas: label yang bertabrakan dengan label di atasnya disembunyikan.
+    const signs: Sign[] = [];
+    const addSign = (text: string, look: 'major' | 'minor', x: number, y: number, z: number, reach: number) => {
+        const tag = label(text, look);
+        tag.position.set(x, y, z);
         scene.add(tag);
-        if (!place.major) minorTags.push(tag);
+        signs.push({ tag, reach });
+        return tag;
+    };
+    const growing: { models: THREE.Object3D[]; tag: CSS2DObject; height: number; from: number }[] = [];
+    const [venue, ...neighbours] = places;
+    const venueTag = addSign(venue.name, 'major', venue.x, venue.height, venue.z, Infinity);
+    growing.push({ models: [hall, hallTop], tag: venueTag, height: venue.height, from: hallGrowth });
+    for (const { name: text, kind, x, z, heading, height, size, far } of landmarks) {
+        const model = createLandmark(kind);
+        model.position.set(x, 0, z);
+        model.rotation.y = rotationFor(heading);
+        scene.add(model);
+        const tag = addSign(text, 'minor', x, height, z, far ? Infinity : landmarkReach);
+        if (far) growing.push({ models: [model], tag, height, from: size * landmarkGrowth });
     }
+    for (const { name: text, major, x, z, height } of neighbours) {
+        addSign(text, major ? 'major' : 'minor', x, height, z, major ? landmarkReach : labelDistance);
+    }
+
+    let destroyed = false;
+    void import('./city.json').then(({ default: city }) => {
+        if (destroyed) return;
+        scene.add(createCity(city));
+        for (const { name: text, x, z, reach } of city.names) addSign(text, 'minor', x, 2, z, reach);
+    });
 
     const { guest, name, body, legs, arms } = createGuest();
     const start = new THREE.Vector3(gate.x, 0, gate.z);
@@ -111,23 +162,26 @@ export function createVenueScene(container: HTMLElement): VenueScene {
     accuracyRing.visible = false;
     scene.add(accuracyRing);
 
-    const camera = new THREE.PerspectiveCamera(45, 1, 2, 2400);
-    camera.position.setFromSpherical(overviewOrbit).add(overviewFocus);
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enablePan = false;
+    const camera = new THREE.PerspectiveCamera(45, 1, 2, 40_000);
+    camera.position.setFromSpherical(hallOrbit).add(hallFocus);
+    const controls = new MapControls(camera, renderer.domElement);
     controls.minDistance = 18;
-    controls.maxDistance = 1050;
+    controls.maxDistance = 20_000;
     controls.maxPolarAngle = Math.PI * 0.44;
-    controls.target.copy(overviewFocus);
+    controls.target.copy(hallFocus);
+
+    const halfView = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
 
     const destination = start.clone();
     let facing = guest.rotation.y;
     let area: 'far' | 'near' | undefined;
-    let view: 'all' | 'far' | 'near' = 'all';
-    let all = false;
+    let view: MapView = 'hall';
+    // following: kamera mengikuti fokus sampai peta digeser. guided: sudut dan jaraknya juga diatur sampai disentuh.
+    let following = true;
     let guided = false;
+    const held = controls.target.clone();
     const aim = () => {
-        view = all || !area ? 'all' : area;
+        following = true;
         guided = true;
     };
     controls.addEventListener('start', () => (guided = false));
@@ -138,7 +192,7 @@ export function createVenueScene(container: HTMLElement): VenueScene {
         renderer.setSize(width, height);
         labels.setSize(width, height);
         camera.aspect = width / height;
-        camera.updateProjectionMatrix();
+        pixelSize.value = (2 * halfView) / height;
     });
     resize.observe(container);
 
@@ -147,6 +201,33 @@ export function createVenueScene(container: HTMLElement): VenueScene {
     const orbit = new THREE.Spherical();
     const goal = new THREE.Spherical();
     let stride = 0;
+
+    function arrangeSigns(): void {
+        const { clientWidth: width, clientHeight: height } = container;
+        const shown: { x: number; y: number; half: number }[] = [];
+        const fits = (tag: CSS2DObject, position: THREE.Vector3) => {
+            const { x, y, z } = position.project(camera);
+            if (z > 1 || Math.abs(x) > 1) return false;
+            const half = tag.element.textContent.length * 3 + 10;
+            // Label di dekat tepi digeser ke dalam supaya tidak terpotong.
+            const room = Math.max(0, width / 2 - half);
+            const at = (x * width) / 2;
+            const box = { x: THREE.MathUtils.clamp(at, -room, room), y: (y * height) / 2, half };
+            tag.center.x = 0.5 - (box.x - at) / (half * 2);
+            const clear = shown.every(
+                (other) => Math.abs(other.x - box.x) > other.half + half || Math.abs(other.y - box.y) > 28,
+            );
+            if (clear) shown.push(box);
+            return clear;
+        };
+        // Sebelum lokasi dinyalakan karakter hanya contoh, jadi labelnya mengalah pada label tempat.
+        const located = area !== undefined;
+        if (located) fits(name, name.getWorldPosition(step));
+        for (const { tag, reach } of signs) {
+            tag.visible = camera.position.distanceTo(tag.position) < reach && fits(tag, step.copy(tag.position));
+        }
+        name.visible = located || (guest.visible && fits(name, name.getWorldPosition(step)));
+    }
 
     renderer.setAnimationLoop((time) => {
         timer.update(time);
@@ -163,24 +244,37 @@ export function createVenueScene(container: HTMLElement): VenueScene {
         legs[0].rotation.x = arms[1].rotation.x = swing;
         legs[1].rotation.x = arms[0].rotation.x = -swing;
         body.position.y = Math.abs(Math.sin(stride)) * 0.18;
-        guest.scale.setScalar(THREE.MathUtils.clamp(camera.position.distanceTo(guest.position) / 45, 1.5, 10));
+        const guestDistance = camera.position.distanceTo(guest.position);
+        guest.scale.setScalar(Math.max(THREE.MathUtils.clamp(guestDistance / 45, 1.5, 10), guestDistance / 110));
+        guest.visible = area !== undefined || guestDistance < placeholderDistance;
         accuracyRing.position.x = guest.position.x;
         accuracyRing.position.z = guest.position.z;
 
-        if (view === 'near') step.copy(guest.position);
-        else if (view === 'far') step.copy(destination).multiplyScalar(farFocus);
-        else step.copy(overviewFocus);
-        step.sub(controls.target).multiplyScalar(ease);
+        // Fokus yang berubah sejak frame terakhir berarti peta digeser atau diperbesar ke titik lain.
+        if (!controls.target.equals(held)) following = false;
+        const focus = view === 'guest' ? (area ?? 'hall') : view;
+        if (focus === 'near') step.copy(guest.position);
+        else if (focus === 'far') step.copy(destination).multiplyScalar(farFocus);
+        else step.copy(focus === 'all' ? cityFocus : hallFocus);
+        if (following) step.sub(controls.target).multiplyScalar(ease);
+        else {
+            step.copy(controls.target);
+            step.x = THREE.MathUtils.clamp(step.x, mapBounds.west, mapBounds.east);
+            step.z = THREE.MathUtils.clamp(step.z, mapBounds.north, mapBounds.south);
+            step.sub(controls.target);
+        }
         controls.target.add(step);
         camera.position.add(step);
+        orbit.setFromVector3(step.copy(camera.position).sub(controls.target));
         if (guided) {
-            orbit.setFromVector3(step.copy(camera.position).sub(controls.target));
-            if (view === 'near') {
+            if (focus === 'near') {
                 orbit.radius = THREE.MathUtils.lerp(orbit.radius, followDistance, ease);
             } else {
-                if (view === 'far') {
+                if (focus === 'far') {
                     goal.set(destination.length() * farZoom, farTilt, Math.atan2(destination.x, destination.z));
-                } else goal.copy(overviewOrbit);
+                } else if (focus === 'all') {
+                    goal.set((0.54 * Math.max(cityWidth / camera.aspect, cityDepth)) / halfView, cityTilt, 0);
+                } else goal.copy(hallOrbit);
                 const swivel = goal.theta - orbit.theta;
                 orbit.theta += Math.atan2(Math.sin(swivel), Math.cos(swivel)) * ease;
                 orbit.phi = THREE.MathUtils.lerp(orbit.phi, goal.phi, ease);
@@ -188,9 +282,19 @@ export function createVenueScene(container: HTMLElement): VenueScene {
             }
             camera.position.setFromSpherical(orbit).add(controls.target);
         }
+        controls.zoomToCursor = focus !== 'near' || !following;
+        // Bidang dekat ikut jarak kamera, supaya jalan dan lahan yang berimpit tidak berkedip saat dilihat dari jauh.
+        camera.near = Math.max(2, orbit.radius * 0.1);
+        camera.updateProjectionMatrix();
         controls.update();
+        held.copy(controls.target);
+        for (const { models, tag, height, from } of growing) {
+            const scale = Math.max(1, camera.position.distanceTo(models[0].position) / from);
+            for (const model of models) model.scale.setScalar(scale);
+            tag.position.y = height * scale;
+        }
         hallTop.visible = camera.position.length() > roofDistance;
-        for (const tag of minorTags) tag.visible = camera.position.distanceTo(tag.position) < labelDistance;
+        arrangeSigns();
         renderer.clear();
         camera.layers.set(0);
         renderer.render(scene, camera);
@@ -204,32 +308,35 @@ export function createVenueScene(container: HTMLElement): VenueScene {
     return {
         walkTo(position, accuracy) {
             const distance = Math.hypot(position.x, position.z);
-            const edge = edgeDistance(position);
-            const inside = distance <= edge;
+            const inside = insideMap(position);
             name.element.textContent = `Kamu · ${distanceLabel(distance)}`;
-            destination.set(position.x, 0, position.z).clampLength(0, edge - 5);
-            accuracyRing.scale.setScalar(Math.min(accuracy, mapRadius));
+            destination.set(position.x, 0, position.z);
+            if (!inside) destination.setLength(edgeDistance(position) - 5);
+            accuracyRing.scale.setScalar(Math.min(accuracy, maxAccuracy));
             accuracyRing.visible = inside;
             const next = inside ? 'near' : 'far';
             if (area === next) return;
             area = next;
-            aim();
+            if (view === 'guest') aim();
         },
         face(heading) {
             facing = rotationFor(heading);
         },
-        showAll(value) {
-            all = value;
+        look(next) {
+            view = next;
             aim();
         },
         destroy() {
+            destroyed = true;
             renderer.setAnimationLoop(null);
             resize.disconnect();
             controls.dispose();
             scene.traverse((object) => {
-                if (object instanceof THREE.Mesh) (object.geometry as THREE.BufferGeometry).dispose();
+                if (object instanceof THREE.InstancedMesh) object.dispose();
+                if (!(object instanceof THREE.Mesh)) return;
+                (object.geometry as THREE.BufferGeometry).dispose();
+                (object.material as THREE.Material).dispose();
             });
-            accuracyRing.material.dispose();
             disposeMaterials();
             renderer.dispose();
             container.replaceChildren();
