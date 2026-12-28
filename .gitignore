@@ -10,3 +10,8 @@
 /storage/framework/air-queue
 /docs/merdika
 /docs/faleh
+/docs/sql/rabi.sql
+/docs/sql/invitations_merdika_insert.sql
+/docs/sql/invitations_merdika_remapped.sql
+/docs/mapping/undangan-mapping.xlsx
+/docs/mapping/_fill_old_hp.py
