@@ -31,7 +31,7 @@ func Options() laravel.Options {
 		},
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
 			// Nginx di server yang sama mengakhiri HTTPS.
-			m.Proxies = []string{"127.0.0.1", "::1"}
+			m.TrustedProxies = []string{"127.0.0.1", "::1"}
 
 			m.Web.Append(auth.Session[models.User]{Username: "username"})
 

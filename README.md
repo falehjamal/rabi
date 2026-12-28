@@ -161,6 +161,15 @@ server {
 }
 ```
 
+`/etc/nginx/conf.d/gzip.conf`, karena bawaan Ubuntu hanya mengompresi HTML. Jangan tulis `gzip on;` di sini; itu sudah ada di `nginx.conf`.
+
+```nginx
+gzip_types text/css text/javascript application/javascript application/json image/svg+xml;
+gzip_comp_level 5;
+gzip_min_length 1024;
+gzip_vary on;
+```
+
 ```sh
 sudo ln -s /etc/nginx/sites-available/rabi /etc/nginx/sites-enabled/rabi
 sudo nginx -t && sudo systemctl reload nginx
