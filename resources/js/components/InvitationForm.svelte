@@ -31,12 +31,19 @@
         </label>
         <label class="grid gap-2 text-sm font-medium">
             <span>Sub kategori <span class="font-normal text-gray-600">(opsional)</span></span>
-            <select name="sub_category" aria-invalid={Boolean(errors.sub_category)} class="form-input">
-                <option value="" selected={!invitation?.sub_category}>Tanpa sub kategori</option>
-                {#each sub_categories as value (value)}
-                    <option {value} selected={invitation?.sub_category === value}>{value}</option>
-                {/each}
-            </select>
+            <input
+                name="sub_category"
+                value={invitation?.sub_category ?? ''}
+                maxlength={40}
+                list="invitation-sub-categories"
+                placeholder="Pilih atau ketik baru"
+                autocomplete="off"
+                aria-invalid={Boolean(errors.sub_category)}
+                class="form-input"
+            />
+            <datalist id="invitation-sub-categories">
+                {#each sub_categories as value (value)}<option {value}></option>{/each}
+            </datalist>
             {#if errors.sub_category}<span class="text-red-700">{errors.sub_category}</span>{/if}
         </label>
         <label class="grid gap-2 text-sm font-medium">

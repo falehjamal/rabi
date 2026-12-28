@@ -71,6 +71,56 @@ func TestInvitationsListReturnsAllMatchesWithoutPagination(t *testing.T) {
 		AssertPropMissing("invitations.1")
 }
 
+func TestInvitationSubCategoriesComeFromTheDatabase(t *testing.T) {
+	client := tests.New(t)
+	user := client.Create(factories.User)
+	visitor := client.ActingAs(&user)
+	visitor.Get("/invitations/create").AssertOK().AssertProp("sub_categories", []any{})
+	store := func(name, sub string) {
+		visitor.Post("/invitations", url.Values{
+			"name": {name}, "category": {"faleh"}, "sub_category": {sub},
+		}).AssertRedirectContains("/invitations/")
+	}
+	store("Tamu A", "RS")
+	store("Tamu B", " rs ")
+	store("Tamu C", "Kantor")
+	store("Tamu D", "")
+	client.AssertDatabaseHas("invitations", db.Values{"name": "Tamu B", "sub_category": "RS"})
+	client.AssertDatabaseHas("invitations", db.Values{"name": "Tamu D", "sub_category": nil})
+	visitor.Get("/invitations?sub_category=RS").AssertOK().
+		AssertProp("sub_categories", []any{"Kantor", "RS"}).
+		AssertProp("sub_category", "RS").AssertProp("matched", 2)
+
+	id, err := db.Table("invitations").WhereEq("name", "Tamu C").Value[int64](client.Context(), "id")
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := fmt.Sprintf("/invitations/%d", id)
+	visitor.Get(path+"/edit").AssertOK().AssertProp("sub_categories", []any{"Kantor", "RS"})
+	visitor.Put(path, url.Values{
+		"name": {"Tamu C"}, "category": {"faleh"}, "sub_category": {"KANTOR"},
+	}).AssertRedirect(path)
+	client.AssertDatabaseHas("invitations", db.Values{"id": id, "sub_category": "KANTOR"})
+}
+
+func TestInvitationSubCategoryFilterFollowsCategory(t *testing.T) {
+	client := tests.New(t)
+	user := client.Create(factories.User)
+	visitor := client.ActingAs(&user)
+	stamp := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	if err := db.Table("invitations").Insert(client.Context(),
+		db.Values{"name": "Tamu A", "category": "faleh", "sub_category": "RS", "created_at": stamp, "updated_at": stamp},
+		db.Values{"name": "Tamu B", "category": "merdika", "sub_category": "STIFAR", "created_at": stamp, "updated_at": stamp},
+	); err != nil {
+		t.Fatal(err)
+	}
+	visitor.Get("/invitations").AssertOK().AssertProp("sub_categories", []any{"RS", "STIFAR"})
+	visitor.Get("/invitations?category=faleh").AssertOK().AssertProp("sub_categories", []any{"RS"})
+	visitor.Get("/invitations?category=merdika").AssertOK().AssertProp("sub_categories", []any{"STIFAR"})
+	visitor.Get("/invitations?category=faleh&sub_category=STIFAR").AssertOK().
+		AssertProp("sub_category", "").AssertProp("invitations.0.name", "Tamu A").AssertProp("matched", 1)
+}
+
 func TestWeddingLogin(t *testing.T) {
 	client := tests.New(t, laraveltest.Env(map[string]string{
 		"RABI_FALEH_PASSWORD":   "test-faleh-password",
