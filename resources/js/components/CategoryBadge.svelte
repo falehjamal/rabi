@@ -5,6 +5,6 @@
     const color = $derived(category === 'faleh' ? 'bg-accent-soft text-accent' : 'bg-orange-soft text-orange-ink');
 </script>
 
-<span class="inline-flex shrink-0 items-center rounded-full px-3 py-1 text-xs font-semibold {color}">
+<span class="inline-flex shrink-0 items-center rounded-md px-2 py-0.5 text-xs font-semibold {color}">
     {categoryNames[category]}
 </span>

@@ -1,4 +1,5 @@
 @import 'tailwindcss' source(none);
+@import '@fontsource-variable/plus-jakarta-sans';
 
 @source '../js';
 
@@ -7,13 +8,16 @@
 @source inline("flex items-center justify-between gap-1 rounded-md border border-gray-200 border-gray-300 border-gray-900 bg-gray-900 hover:bg-gray-50 px-3 py-1.5 text-sm text-white text-gray-400 text-gray-700");
 
 @theme {
-    --color-canvas: #f5f5f8;
+    --font-admin: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
+    --color-canvas: #faf9f7;
     --color-ink: #232226;
-    --color-accent: #5527d7;
-    --color-accent-hover: #4420ae;
-    --color-accent-soft: #eee8ff;
-    --color-orange-soft: #fff0e7;
-    --color-orange-ink: #a33d15;
+    --color-accent: #422141;
+    --color-accent-hover: #5a3159;
+    --color-accent-soft: #f6ecf3;
+    --color-line: #e3dce0;
+    --color-muted: #efeeec;
+    --color-orange-soft: #fdf2e3;
+    --color-orange-ink: #7d4714;
     --color-green-soft: #e7f6ec;
     --color-green-ink: #1c7a45;
     --color-wedding-ground: #efe6d6;
@@ -27,14 +31,34 @@
 
 @layer components {
     .button-primary {
-        @apply inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-5 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-60;
+        @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-60;
     }
 
     .button-secondary {
-        @apply inline-flex min-h-11 items-center justify-center rounded-full bg-canvas px-5 text-sm font-semibold text-ink hover:bg-gray-200;
+        @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line bg-white px-4 text-sm font-semibold text-ink hover:bg-canvas disabled:opacity-60;
+    }
+
+    .button-danger {
+        @apply inline-flex min-h-11 items-center justify-center rounded-lg bg-red-50 px-4 text-sm font-semibold text-red-700 hover:bg-red-100 disabled:opacity-60;
+    }
+
+    .card {
+        @apply rounded-xl border border-line bg-white;
+    }
+
+    .page-title {
+        @apply text-xl font-bold tracking-tight lg:text-2xl;
+    }
+
+    .filter-group {
+        @apply flex max-w-full flex-wrap gap-1 self-start rounded-xl border border-line bg-muted p-1;
+    }
+
+    .filter-item {
+        @apply inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-sm font-medium text-gray-600 hover:bg-white aria-[current=true]:bg-accent aria-[current=true]:font-semibold aria-[current=true]:text-white aria-selected:bg-accent aria-selected:font-semibold aria-selected:text-white lg:min-h-9;
     }
 
     .form-input {
-        @apply min-h-11 w-full rounded-xl bg-canvas px-3 py-2 text-ink ring-1 ring-gray-200 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none;
+        @apply min-h-11 w-full rounded-lg bg-white px-3 py-2 text-base text-ink ring-1 ring-line sm:text-sm focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none;
     }
 }

@@ -31,7 +31,7 @@ func TestInvitationDeletionsPageThroughResults(t *testing.T) {
 	if err := db.Table("invitation_deletions").Insert(client.Context(), history...); err != nil {
 		t.Fatal(err)
 	}
-	response := visitor.Get("/invitation-deletions").AssertOK().Reload().AssertOK()
+	response := visitor.Get("/admin/invitation-deletions").AssertOK().Reload().AssertOK()
 	if len(response.Body) > 20000 {
 		t.Fatal("list response includes too many rows")
 	}
@@ -61,7 +61,7 @@ func TestInvitationsListReturnsAllMatchesWithoutPagination(t *testing.T) {
 	); err != nil {
 		t.Fatal(err)
 	}
-	visitor.Get("/invitations?category=merdika&sub_category=STIFAR").AssertOK().
+	visitor.Get("/admin/invitations?category=merdika&sub_category=STIFAR").AssertOK().
 		AssertInertia("Invitations/Index").
 		AssertProp("invitations.0.name", "Tamu A").
 		AssertProp("matched", 1).
@@ -75,11 +75,11 @@ func TestInvitationSubCategoriesComeFromTheDatabase(t *testing.T) {
 	client := tests.New(t)
 	user := client.Create(factories.User)
 	visitor := client.ActingAs(&user)
-	visitor.Get("/invitations/create").AssertOK().AssertProp("sub_categories", []any{})
+	visitor.Get("/admin/invitations/create").AssertOK().AssertProp("sub_categories", []any{})
 	store := func(name, sub string) {
-		visitor.Post("/invitations", url.Values{
+		visitor.Post("/admin/invitations", url.Values{
 			"name": {name}, "category": {"faleh"}, "sub_category": {sub},
-		}).AssertRedirectContains("/invitations/")
+		}).AssertRedirectContains("/admin/invitations/")
 	}
 	store("Tamu A", "RS")
 	store("Tamu B", " rs ")
@@ -87,7 +87,7 @@ func TestInvitationSubCategoriesComeFromTheDatabase(t *testing.T) {
 	store("Tamu D", "")
 	client.AssertDatabaseHas("invitations", db.Values{"name": "Tamu B", "sub_category": "RS"})
 	client.AssertDatabaseHas("invitations", db.Values{"name": "Tamu D", "sub_category": nil})
-	visitor.Get("/invitations?sub_category=RS").AssertOK().
+	visitor.Get("/admin/invitations?sub_category=RS").AssertOK().
 		AssertProp("sub_categories", []any{"Kantor", "RS"}).
 		AssertProp("sub_category", "RS").AssertProp("matched", 2)
 
@@ -95,7 +95,7 @@ func TestInvitationSubCategoriesComeFromTheDatabase(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	path := fmt.Sprintf("/invitations/%d", id)
+	path := fmt.Sprintf("/admin/invitations/%d", id)
 	visitor.Get(path+"/edit").AssertOK().AssertProp("sub_categories", []any{"Kantor", "RS"})
 	visitor.Put(path, url.Values{
 		"name": {"Tamu C"}, "category": {"faleh"}, "sub_category": {"KANTOR"},
@@ -114,10 +114,10 @@ func TestInvitationSubCategoryFilterFollowsCategory(t *testing.T) {
 	); err != nil {
 		t.Fatal(err)
 	}
-	visitor.Get("/invitations").AssertOK().AssertProp("sub_categories", []any{"RS", "STIFAR"})
-	visitor.Get("/invitations?category=faleh").AssertOK().AssertProp("sub_categories", []any{"RS"})
-	visitor.Get("/invitations?category=merdika").AssertOK().AssertProp("sub_categories", []any{"STIFAR"})
-	visitor.Get("/invitations?category=faleh&sub_category=STIFAR").AssertOK().
+	visitor.Get("/admin/invitations").AssertOK().AssertProp("sub_categories", []any{"RS", "STIFAR"})
+	visitor.Get("/admin/invitations?category=faleh").AssertOK().AssertProp("sub_categories", []any{"RS"})
+	visitor.Get("/admin/invitations?category=merdika").AssertOK().AssertProp("sub_categories", []any{"STIFAR"})
+	visitor.Get("/admin/invitations?category=faleh&sub_category=STIFAR").AssertOK().
 		AssertProp("sub_category", "").AssertProp("invitations.0.name", "Tamu A").AssertProp("matched", 1)
 }
 
@@ -128,21 +128,21 @@ func TestWeddingLogin(t *testing.T) {
 	}))
 	client.Seed().Seed().AssertDatabaseCount("users", 2)
 
-	client.Get("/").AssertRedirect("/login")
-	client.Get("/login").AssertOK().AssertInertia("Auth/Login")
-	client.From("/login").Post("/login", url.Values{
+	client.Get("/admin").AssertRedirect("/admin/login")
+	client.Get("/admin/login").AssertOK().AssertInertia("Auth/Login")
+	client.From("/admin/login").Post("/admin/login", url.Values{
 		"username": {"faleh"}, "password": {"wrong"},
 	}).AssertRedirectBackWithErrors("username").AssertGuest()
-	client.Post("/login", url.Values{
+	client.Post("/admin/login", url.Values{
 		"username": {"faleh"}, "password": {"test-faleh-password"},
-	}).AssertRedirect("/invitations").AssertAuthenticated()
-	client.Get("/invitations").AssertOK().AssertInertia("Invitations/Index").AssertProp("invitations", []any{})
-	client.Get("/invitation-deletions").AssertInertia("Invitations/Deletions").AssertProp("deletions", []any{})
-	client.Get("http://rabi.test/invitations").AssertOK().
+	}).AssertRedirect("/admin/invitations").AssertAuthenticated()
+	client.Get("/admin/invitations").AssertOK().AssertInertia("Invitations/Index").AssertProp("invitations", []any{})
+	client.Get("/admin/invitation-deletions").AssertInertia("Invitations/Deletions").AssertProp("deletions", []any{})
+	client.Get("http://rabi.test/admin/invitations").AssertOK().
 		AssertHeader("Cache-Control", "no-store").AssertDontSeeHTML(`"encryptHistory":true`)
-	client.Get("https://rabi.test/invitations").AssertOK().AssertSeeHTML(`"encryptHistory":true`)
-	client.Post("/logout", nil).AssertRedirect("/login").AssertGuest()
-	client.Get("/invitation-deletions").AssertRedirect("/login")
+	client.Get("https://rabi.test/admin/invitations").AssertOK().AssertSeeHTML(`"encryptHistory":true`)
+	client.Post("/admin/logout", nil).AssertRedirect("/admin/login").AssertGuest()
+	client.Get("/admin/invitation-deletions").AssertRedirect("/admin/login")
 }
 
 func TestBothAccountsManageInvitationsAndSeeWhoDeletedThem(t *testing.T) {
@@ -151,51 +151,51 @@ func TestBothAccountsManageInvitationsAndSeeWhoDeletedThem(t *testing.T) {
 		"RABI_MERDIKA_PASSWORD": "test-merdika-password",
 	}))
 	client.Seed()
-	client.Post("/login", url.Values{
+	client.Post("/admin/login", url.Values{
 		"username": {"faleh"}, "password": {"test-faleh-password"},
-	}).AssertRedirect("/invitations")
-	client.Post("/invitations", url.Values{
+	}).AssertRedirect("/admin/invitations")
+	client.Post("/admin/invitations", url.Values{
 		"name": {"Tamu Faleh"}, "category": {"faleh"},
-	}).AssertRedirectContains("/invitations/")
-	client.Post("/invitations", url.Values{
+	}).AssertRedirectContains("/admin/invitations/")
+	client.Post("/admin/invitations", url.Values{
 		"name": {"Tamu Merdika"}, "category": {"merdika"},
 		"phone": {"0812345678"}, "address": {"Jalan Melati"},
-	}).AssertRedirectContains("/invitations/")
+	}).AssertRedirectContains("/admin/invitations/")
 	client.AssertDatabaseHas("invitations", db.Values{
 		"name": "Tamu Faleh", "phone": nil, "address": nil,
 	})
-	client.Get("/invitations?category=faleh").AssertInertia("Invitations/Index").
+	client.Get("/admin/invitations?category=faleh").AssertInertia("Invitations/Index").
 		AssertProp("invitations.0.name", "Tamu Faleh").AssertPropMissing("invitations.1")
-	client.Get("/invitations?category=merdika").AssertInertia("Invitations/Index").
+	client.Get("/admin/invitations?category=merdika").AssertInertia("Invitations/Index").
 		AssertProp("invitations.0.phone", "0812345678").
 		AssertPropMissing("invitations.0.address").AssertPropMissing("invitations.1")
-	client.Get("/invitations?q=aleH").AssertInertia("Invitations/Index").
+	client.Get("/admin/invitations?q=aleH").AssertInertia("Invitations/Index").
 		AssertProp("invitations.0.name", "Tamu Faleh").AssertPropMissing("invitations.1").AssertProp("total", 2)
-	client.Get("/invitations?q=2345").AssertInertia("Invitations/Index").
+	client.Get("/admin/invitations?q=2345").AssertInertia("Invitations/Index").
 		AssertProp("invitations.0.name", "Tamu Merdika").AssertPropMissing("invitations.1")
-	client.Get("/invitations?category=merdika&q=melati").AssertInertia("Invitations/Index").
+	client.Get("/admin/invitations?category=merdika&q=melati").AssertInertia("Invitations/Index").
 		AssertProp("invitations.0.name", "Tamu Merdika").AssertPropMissing("invitations.0.address")
-	client.Get("/invitations?category=faleh&q=melati").AssertInertia("Invitations/Index").
+	client.Get("/admin/invitations?category=faleh&q=melati").AssertInertia("Invitations/Index").
 		AssertProp("invitations", []any{}).AssertProp("total", 2)
-	client.Get("/invitations?q=%25").AssertInertia("Invitations/Index").AssertProp("invitations", []any{})
+	client.Get("/admin/invitations?q=%25").AssertInertia("Invitations/Index").AssertProp("invitations", []any{})
 	inviteID, err := db.Table("invitations").WhereEq("name", "Tamu Merdika").Value[int64](client.Context(), "id")
 	if err != nil {
 		t.Fatal(err)
 	}
-	path := fmt.Sprintf("/invitations/%d", inviteID)
+	path := fmt.Sprintf("/admin/invitations/%d", inviteID)
 	client.Get(path).AssertInertia("Invitations/Show").AssertProp("invitation.address", "Jalan Melati")
-	client.Post("/logout", nil).AssertRedirect("/login")
-	client.Post("/login", url.Values{
+	client.Post("/admin/logout", nil).AssertRedirect("/admin/login")
+	client.Post("/admin/login", url.Values{
 		"username": {"merdika"}, "password": {"test-merdika-password"},
-	}).AssertRedirect("/invitations")
+	}).AssertRedirect("/admin/invitations")
 	client.Put(path, url.Values{
 		"name": {"Tamu Pindah Kategori"}, "category": {"faleh"},
 	}).AssertRedirect(path)
-	client.Delete(path).AssertRedirect("/invitations")
+	client.Delete(path).AssertRedirect("/admin/invitations")
 	client.Delete(path).AssertNotFound()
 	client.AssertDatabaseMissing("invitations", db.Values{"id": inviteID})
 	client.AssertDatabaseCount("invitation_deletions", 1)
-	client.Get("/invitation-deletions").AssertInertia("Invitations/Deletions").
+	client.Get("/admin/invitation-deletions").AssertInertia("Invitations/Deletions").
 		AssertProp("deletions.0.name", "Tamu Pindah Kategori").
 		AssertProp("deletions.0.category", "faleh").
 		AssertProp("deletions.0.deleted_by", "merdika")

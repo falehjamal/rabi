@@ -27,11 +27,11 @@
 </script>
 
 <InvitationLayout>
-    <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">Riwayat hapus</h1>
+    <h1 class="page-title">Riwayat hapus</h1>
     {#if deletions.length}
-        <ul class="grid gap-2">
+        <ul class="card divide-y divide-line">
             {#each deletions as entry (entry.id)}
-                <li class="grid gap-2 rounded-2xl bg-white p-4">
+                <li class="grid gap-2 p-4">
                     <div class="flex items-center justify-between gap-3">
                         <p class="min-w-0 font-semibold wrap-break-word">{entry.name}</p>
                         <CategoryBadge category={entry.category} />
@@ -44,7 +44,7 @@
             {/each}
         </ul>
     {:else}
-        <p class="rounded-2xl bg-white p-4 text-sm text-gray-600">Belum ada undangan yang dihapus.</p>
+        <p class="card p-4 text-sm text-gray-600">Belum ada undangan yang dihapus.</p>
     {/if}
     <PageNavigation {previous} {next} />
 </InvitationLayout>

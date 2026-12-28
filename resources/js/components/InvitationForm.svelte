@@ -9,10 +9,10 @@
         invitation?: Invitation;
         sub_categories?: string[];
     } = $props();
-    const action = $derived(invitation ? `/invitations/${invitation.id}` : '/invitations');
+    const action = $derived(invitation ? `/admin/invitations/${invitation.id}` : '/admin/invitations');
 </script>
 
-<Form {action} method={invitation ? 'put' : 'post'} class="grid max-w-xl gap-5 rounded-3xl bg-white p-5 sm:p-7">
+<Form {action} method={invitation ? 'put' : 'post'} class="grid max-w-xl gap-5 card p-5 sm:p-7">
     {#snippet children({ errors, processing })}
         <label class="grid gap-2 text-sm font-medium">
             Nama

@@ -5,16 +5,16 @@
     import type { Invitation } from '../../types/invitation';
 
     let { invitation }: { invitation: Invitation } = $props();
-    const path = $derived(`/invitations/${invitation.id}`);
+    const path = $derived(`/admin/invitations/${invitation.id}`);
 </script>
 
 <InvitationLayout>
-    <Link href="/invitations" class="inline-flex min-h-11 items-center self-start text-sm font-semibold text-accent hover:underline">
+    <Link href="/admin/invitations" class="inline-flex min-h-11 items-center self-start text-sm font-semibold text-accent hover:underline">
         Kembali ke daftar
     </Link>
-    <article class="grid max-w-xl gap-5 rounded-3xl bg-white p-5 sm:p-7">
+    <article class="grid max-w-xl gap-5 card p-5 sm:p-7">
         <header class="flex flex-wrap items-center justify-between gap-3">
-            <h1 class="min-w-0 text-2xl font-semibold tracking-tight wrap-break-word sm:text-3xl">{invitation.name}</h1>
+            <h1 class="page-title min-w-0 wrap-break-word">{invitation.name}</h1>
             <CategoryBadge category={invitation.category} />
         </header>
         <dl class="grid gap-4">
@@ -38,7 +38,7 @@
                     <button
                         type="submit"
                         disabled={processing}
-                        class="inline-flex min-h-11 items-center rounded-full bg-red-50 px-5 text-sm font-semibold text-red-700 hover:bg-red-100 disabled:opacity-60"
+                        class="button-danger"
                     >
                         Hapus
                     </button>

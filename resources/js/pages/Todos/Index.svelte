@@ -1,5 +1,6 @@
 <script lang="ts">
     import { Form, Link } from '@inertiajs/svelte';
+    import Icon from '../../components/Icon.svelte';
     import InvitationLayout from '../../layouts/InvitationLayout.svelte';
     import { dateLabel, daysFromToday, dueHint } from '../../lib/due';
 
@@ -50,13 +51,13 @@
 <InvitationLayout>
     <header class="flex flex-wrap items-center justify-between gap-3">
         <div class="grid gap-1">
-            <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">Todolist</h1>
+            <h1 class="page-title">Todolist</h1>
             <p class="text-sm text-gray-600">Tugas persiapan, beserta deadline.</p>
         </div>
-        <Link href="/todos/create" class="button-primary">+ Tambah tugas</Link>
+        <Link href="/admin/todos/create" class="button-primary"><Icon name="plus" class="size-4" />Tambah tugas</Link>
     </header>
 
-    <section class="rounded-2xl bg-white p-4 sm:hidden" aria-label="Ringkasan tugas">
+    <section class="card p-4 sm:hidden" aria-label="Ringkasan tugas">
         <div class="grid grid-cols-3 gap-2 text-center">
             <div>
                 <p class="text-2xl font-semibold tracking-tight">{todos.length}</p>
@@ -74,7 +75,7 @@
     </section>
 
     <section class="hidden gap-3 sm:grid sm:grid-cols-3" aria-label="Ringkasan tugas">
-        <article class="grid gap-4 rounded-2xl bg-white p-4">
+        <article class="grid gap-4 card p-4">
             <div class="flex items-center justify-between">
                 <p class="text-sm text-gray-500">Belum</p>
                 <span class="grid size-9 place-items-center rounded-full bg-accent-soft text-accent" aria-hidden="true">
@@ -89,7 +90,7 @@
                 <p class="text-sm text-gray-500">Menunggu</p>
             </div>
         </article>
-        <article class="grid gap-4 rounded-2xl bg-white p-4">
+        <article class="grid gap-4 card p-4">
             <div class="flex items-center justify-between">
                 <p class="text-sm text-gray-500">Selesai</p>
                 <span class="grid size-9 place-items-center rounded-full bg-green-soft text-green-ink" aria-hidden="true">
@@ -104,7 +105,7 @@
                 <p class="text-sm text-gray-500">Sudah beres</p>
             </div>
         </article>
-        <article class="grid gap-4 rounded-2xl bg-orange-soft p-4">
+        <article class="grid gap-4 rounded-xl border border-line bg-orange-soft p-4">
             <div class="flex items-center justify-between">
                 <p class="text-sm text-orange-ink">Lewat</p>
                 <span class="grid size-9 place-items-center rounded-full bg-white text-orange-ink" aria-hidden="true">
@@ -121,18 +122,18 @@
         </article>
     </section>
 
-    <section class="flex flex-col gap-3 rounded-2xl bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between" aria-label="Progres persiapan">
+    <section class="flex flex-col gap-3 card px-4 py-3 sm:flex-row sm:items-center sm:justify-between" aria-label="Progres persiapan">
         <p class="text-sm">
             <span class="font-semibold">Progres persiapan</span>
             <span class="text-gray-600"> {doneCount} dari {todos.length} tugas selesai ({progress}%)</span>
         </p>
-        <div class="h-2 w-full overflow-hidden rounded-full bg-canvas sm:w-56" aria-hidden="true">
+        <div class="h-2 w-full overflow-hidden rounded-full bg-muted sm:w-56" aria-hidden="true">
             <div class="h-full rounded-full bg-accent" style="width: {progress}%"></div>
         </div>
     </section>
 
     <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap gap-2" role="tablist" aria-label="Saring tugas">
+        <div class="filter-group" role="tablist" aria-label="Saring tugas">
             {#each [
                 { id: 'semua', label: 'Semua', count: todos.length },
                 { id: 'belum', label: 'Belum', count: openCount },
@@ -143,7 +144,7 @@
                     role="tab"
                     aria-selected={filter === tab.id}
                     onclick={() => (filter = tab.id as typeof filter)}
-                    class="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-gray-600 aria-selected:bg-accent aria-selected:text-white"
+                    class="filter-item"
                 >
                     {tab.label}
                     <span class="text-xs font-semibold">{tab.count}</span>
@@ -152,7 +153,7 @@
         </div>
         <label class="text-sm text-gray-600">
             <span class="sr-only">Urutkan</span>
-            <select bind:value={sort} class="min-h-11 rounded-full bg-white px-4 text-sm text-gray-600">
+            <select bind:value={sort} class="min-h-11 rounded-lg border border-line bg-white px-3 text-base text-gray-600 sm:text-sm">
                 <option value="near">Urutkan: Deadline terdekat</option>
                 <option value="far">Urutkan: Deadline terjauh</option>
             </select>
@@ -161,14 +162,14 @@
 
     <section class="grid gap-3" aria-label="Daftar tugas">
         {#if visible.length === 0}
-            <p class="rounded-2xl bg-white p-4 text-sm text-gray-600">
+            <p class="card p-4 text-sm text-gray-600">
                 {todos.length === 0 ? 'Belum ada tugas.' : 'Tidak ada tugas di saringan ini.'}
             </p>
         {/if}
-        <ul class="grid gap-3">
+        <ul class="card divide-y divide-line empty:hidden">
             {#each visible as todo (todo.id)}
-                <li class="flex flex-wrap items-center gap-3 rounded-2xl bg-white px-4 py-3">
-                    <Form action={`/todos/${todo.id}/completions`} method={todo.done ? 'delete' : 'post'} class="shrink-0">
+                <li class="flex flex-wrap items-center gap-3 px-4 py-3">
+                    <Form action={`/admin/todos/${todo.id}/completions`} method={todo.done ? 'delete' : 'post'} class="shrink-0">
                         {#snippet children({ processing })}
                             <button
                                 type="submit"
@@ -185,27 +186,27 @@
                             </button>
                         {/snippet}
                     </Form>
-                    <div class="grid min-w-0 flex-1 gap-1">
-                        <Link href={`/todos/${todo.id}`} class="truncate font-medium {todo.done ? 'text-gray-500 line-through' : ''}">{todo.title}</Link>
+                    <div class="grid min-w-0 flex-1 basis-3/5 gap-1 sm:basis-0">
+                        <Link href={`/admin/todos/${todo.id}`} class="font-medium wrap-break-word sm:truncate {todo.done ? 'text-gray-500 line-through' : ''}">{todo.title}</Link>
                         <p class="flex flex-wrap items-center gap-2 text-sm text-gray-500">
                             <svg viewBox="0 0 20 20" class="size-4 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6">
                                 <rect x="3.5" y="4.5" width="13" height="12" rx="2" />
                                 <path d="M3.5 8.5h13M7 3.5v3M13 3.5v3" stroke-linecap="round" />
                             </svg>
                             <span>{dateLabel(todo.due_on)}</span>
-                            <span class="rounded-full px-2 py-0.5 text-xs font-semibold {statusClass(todo)}">{statusText(todo)}</span>
+                            <span class="rounded-md px-2 py-0.5 text-xs font-semibold {statusClass(todo)}">{statusText(todo)}</span>
                         </p>
                     </div>
                     <div class="ml-auto flex items-center gap-1 text-sm">
-                        <Link href={`/todos/${todo.id}/edit`} class="inline-flex min-h-9 items-center gap-1 px-2 font-medium text-gray-500 hover:text-ink">
+                        <Link href={`/admin/todos/${todo.id}/edit`} class="inline-flex min-h-11 items-center gap-1 px-2 font-medium text-gray-500 hover:text-ink">
                             <svg viewBox="0 0 20 20" class="size-4" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6">
                                 <path d="M11.5 4.5 15.5 8.5 7 17H3v-4L11.5 4.5Z" stroke-linejoin="round" />
                             </svg>
                             Ubah
                         </Link>
-                        <Form action={`/todos/${todo.id}`} method="delete" onBefore={() => window.confirm(`Hapus tugas ${todo.title}?`)}>
+                        <Form action={`/admin/todos/${todo.id}`} method="delete" onBefore={() => window.confirm(`Hapus tugas ${todo.title}?`)}>
                             {#snippet children({ processing })}
-                                <button type="submit" disabled={processing} class="inline-flex min-h-9 items-center gap-1 px-2 font-medium text-red-700/80 hover:text-red-700 disabled:opacity-60">
+                                <button type="submit" disabled={processing} class="inline-flex min-h-11 items-center gap-1 px-2 font-medium text-red-700/80 hover:text-red-700 disabled:opacity-60">
                                     <svg viewBox="0 0 20 20" class="size-4" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6">
                                         <path d="M4.5 6.5h11M8 6.5V4.8A1.3 1.3 0 0 1 9.3 3.5h1.4A1.3 1.3 0 0 1 12 4.8v1.7M6.2 6.5l.6 9.2a1 1 0 0 0 1 .9h4.4a1 1 0 0 0 1-.9l.6-9.2" stroke-linecap="round" stroke-linejoin="round" />
                                     </svg>

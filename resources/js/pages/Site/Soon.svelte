@@ -21,13 +21,13 @@
     </header>
     <div class="mt-8 flex flex-wrap justify-center gap-2">
         <Link
-            href="/site/rundown"
+            href="/rundown"
             class="inline-flex min-h-11 items-center justify-center rounded-full bg-wedding-olive px-5 text-sm font-semibold text-white hover:bg-wedding-olive-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wedding-olive"
         >
             Lihat susunan acara
         </Link>
         <Link
-            href="/site/maps"
+            href="/maps"
             class="inline-flex min-h-11 items-center justify-center rounded-full border border-wedding-olive bg-white px-5 text-sm font-semibold text-wedding-olive-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wedding-olive"
         >
             Langsung ke Lokasi

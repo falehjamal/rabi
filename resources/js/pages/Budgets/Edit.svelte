@@ -7,6 +7,6 @@
 </script>
 
 <InvitationLayout>
-    <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">Ubah pos RAB</h1>
+    <h1 class="page-title">Ubah pos RAB</h1>
     <BudgetForm {budget} />
 </InvitationLayout>

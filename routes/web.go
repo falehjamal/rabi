@@ -29,12 +29,12 @@ import (
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
-	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
+	route.Prefix("/admin").Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
 		route.Get("/login", login.Create).Name("login")
 		route.Post("/login", login.Store).Middleware(middleware.ThrottlePerMinute(10))
 	})
 
-	route.Middleware(auth.Authenticate{}, web.MiddlewareFunc(privatePages)).Group(func(route *routing.Router) {
+	route.Prefix("/admin").Middleware(auth.Authenticate{}, web.MiddlewareFunc(privatePages)).Group(func(route *routing.Router) {
 		route.Get("/", func(*web.Request) *web.Response {
 			return web.RedirectRoute("invitations.index")
 		}).Name("home")
@@ -76,9 +76,12 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Delete("/todos/{todo}/completions", todocompletions.Destroy).Name("todo-completions.destroy")
 	})
 
-	route.Get("/site", site.Show).Name("site.home")
-	route.Get("/site/rundown", siterundown.Show).Name("site.rundown")
-	route.Get("/site/maps", sitemaps.Show).Name("site.maps")
+	route.Get("/", site.Show).Name("site.home")
+	route.Get("/rundown", siterundown.Show).Name("site.rundown")
+	route.Get("/maps", sitemaps.Show).Name("site.maps")
+	route.PermanentRedirect("/site", "/")
+	route.PermanentRedirect("/site/rundown", "/rundown")
+	route.PermanentRedirect("/site/maps", "/maps")
 
 	route.Fallback(func(*web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)

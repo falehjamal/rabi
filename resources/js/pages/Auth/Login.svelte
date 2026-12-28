@@ -2,13 +2,13 @@
     import { Form } from '@inertiajs/svelte';
 </script>
 
-<main class="grid min-h-dvh place-items-center bg-canvas p-4 text-ink">
-    <section class="flex w-full max-w-sm flex-col gap-6 rounded-3xl bg-white p-6 sm:p-8">
+<main class="grid min-h-dvh place-items-center bg-canvas p-4 font-admin text-ink">
+    <section class="flex w-full max-w-sm flex-col gap-6 card p-6 sm:p-8">
         <div>
-            <p class="font-serif text-3xl text-accent">Rabi</p>
-            <h1 class="mt-2 text-2xl font-semibold">Masuk</h1>
+            <p class="text-xl font-bold text-accent">Rabi</p>
+            <h1 class="mt-2 text-xl font-semibold">Masuk</h1>
         </div>
-        <Form action="/login" method="post" resetOnError={['password']} class="flex flex-col gap-4">
+        <Form action="/admin/login" method="post" resetOnError={['password']} class="flex flex-col gap-4">
             {#snippet children({ errors, processing })}
                 <label class="grid gap-2 text-sm font-medium">
                     Username

@@ -22,12 +22,12 @@
 </script>
 
 <InvitationLayout>
-    <Link href="/todos" class="inline-flex min-h-11 items-center self-start text-sm font-semibold text-accent hover:underline">
+    <Link href="/admin/todos" class="inline-flex min-h-11 items-center self-start text-sm font-semibold text-accent hover:underline">
         Kembali ke daftar
     </Link>
-    <article class="grid gap-5 rounded-3xl bg-white p-4 sm:p-6">
+    <article class="grid gap-5 card p-4 sm:p-6">
         <header class="flex items-start gap-3">
-            <Form action={`/todos/${todo.id}/completions`} method={todo.done ? 'delete' : 'post'} class="shrink-0">
+            <Form action={`/admin/todos/${todo.id}/completions`} method={todo.done ? 'delete' : 'post'} class="shrink-0">
                 {#snippet children({ processing })}
                     <button
                         type="submit"
@@ -43,10 +43,10 @@
                 {/snippet}
             </Form>
             <div class="grid min-w-0 gap-2">
-                <h1 class="text-2xl font-semibold tracking-tight wrap-break-word {todo.done ? 'text-gray-500 line-through' : ''}">{todo.title}</h1>
+                <h1 class="page-title wrap-break-word {todo.done ? 'text-gray-500 line-through' : ''}">{todo.title}</h1>
                 <p class="flex flex-wrap items-center gap-2 text-sm text-gray-600">
                     <span>{dateLabel(todo.due_on)}</span>
-                    <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {late ? 'bg-orange-soft text-orange-ink' : 'bg-canvas text-gray-600'}">
+                    <span class="rounded-md px-2 py-0.5 text-xs font-semibold {late ? 'bg-orange-soft text-orange-ink' : 'bg-canvas text-gray-600'}">
                         {dueHint(todo.due_on, today)}
                     </span>
                 </p>
@@ -60,10 +60,10 @@
             <p class="text-sm text-gray-600">Belum ada deskripsi.</p>
         {/if}
         <div class="flex items-center gap-1 text-sm">
-            <Link href={`/todos/${todo.id}/edit`} class="inline-flex min-h-8 items-center px-2 font-medium text-gray-500 hover:text-ink">Ubah</Link>
-            <Form action={`/todos/${todo.id}`} method="delete" onBefore={() => window.confirm(`Hapus tugas ${todo.title}?`)}>
+            <Link href={`/admin/todos/${todo.id}/edit`} class="inline-flex min-h-11 items-center px-2 font-medium text-gray-500 hover:text-ink">Ubah</Link>
+            <Form action={`/admin/todos/${todo.id}`} method="delete" onBefore={() => window.confirm(`Hapus tugas ${todo.title}?`)}>
                 {#snippet children({ processing })}
-                    <button type="submit" disabled={processing} class="inline-flex min-h-8 items-center px-2 font-medium text-red-700/70 hover:text-red-700 disabled:opacity-60">
+                    <button type="submit" disabled={processing} class="inline-flex min-h-11 items-center px-2 font-medium text-red-700/70 hover:text-red-700 disabled:opacity-60">
                         Hapus
                     </button>
                 {/snippet}

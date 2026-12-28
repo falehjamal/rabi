@@ -12,7 +12,7 @@
     let { budget, items }: Props = $props();
     let editingId = $state<number | null>(null);
 
-    const path = $derived(`/rab/${budget.id}`);
+    const path = $derived(`/admin/rab/${budget.id}`);
     const baseTotal = $derived(budget.quantity * budget.unit_price);
     const itemsTotal = $derived(items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0));
     const sections = $derived([...new Set(items.map((item) => item.section))]);
@@ -61,24 +61,24 @@
 {/snippet}
 
 <InvitationLayout>
-    <Link href="/rab" class="inline-flex min-h-11 items-center self-start text-sm font-semibold text-accent hover:underline">
+    <Link href="/admin/rab" class="inline-flex min-h-11 items-center self-start text-sm font-semibold text-accent hover:underline">
         Kembali ke RAB
     </Link>
-    <article class="grid gap-5 rounded-3xl bg-white p-5 sm:p-7">
+    <article class="grid gap-5 card p-5 sm:p-7">
         <header class="flex flex-wrap items-center justify-between gap-3">
-            <h1 class="min-w-0 text-2xl font-semibold tracking-tight wrap-break-word sm:text-3xl">{budget.name}</h1>
+            <h1 class="page-title min-w-0 wrap-break-word">{budget.name}</h1>
             <CategoryBadge category={budget.category} />
         </header>
         <div class="grid gap-3 md:grid-cols-3">
-            <div class="grid gap-1 rounded-2xl bg-canvas p-4">
+            <div class="grid gap-1 rounded-lg bg-canvas p-4">
                 <p class="text-xl font-semibold wrap-anywhere">{formatRupiah(baseTotal)}</p>
                 <p class="text-sm text-gray-600">{budget.quantity} {budget.unit} × {formatRupiah(budget.unit_price)}</p>
             </div>
-            <div class="grid gap-1 rounded-2xl bg-canvas p-4">
+            <div class="grid gap-1 rounded-lg bg-canvas p-4">
                 <p class="text-xl font-semibold wrap-anywhere">{formatRupiah(itemsTotal)}</p>
                 <p class="text-sm text-gray-600">Rincian tambahan</p>
             </div>
-            <div class="grid gap-1 rounded-2xl bg-accent-soft p-4">
+            <div class="grid gap-1 rounded-lg bg-accent-soft p-4">
                 <p class="text-xl font-semibold text-accent wrap-anywhere">{formatRupiah(baseTotal + itemsTotal)}</p>
                 <p class="text-sm text-gray-600">Total</p>
             </div>
@@ -90,7 +90,7 @@
                     <button
                         type="submit"
                         disabled={processing}
-                        class="inline-flex min-h-11 items-center rounded-full bg-red-50 px-5 text-sm font-semibold text-red-700 hover:bg-red-100 disabled:opacity-60"
+                        class="button-danger"
                     >
                         Hapus
                     </button>
@@ -106,23 +106,23 @@
     <section class="grid gap-3" aria-label="Rincian anggaran">
         <h2 class="text-base font-semibold">Rincian</h2>
         {#if items.length === 0}
-            <p class="rounded-2xl bg-white p-4 text-sm text-gray-600">Belum ada rincian.</p>
+            <p class="card p-4 text-sm text-gray-600">Belum ada rincian.</p>
         {/if}
         {#each groups as group (group.key)}
-            <div class="grid gap-2 rounded-3xl bg-white p-4">
+            <div class="card grid gap-1 p-4">
                 <p class="text-sm font-semibold text-accent wrap-break-word">
                     {group.section}{#if group.subsection}<span class="text-gray-600"> · {group.subsection}</span>{/if}
                 </p>
-                <ul class="grid gap-2">
+                <ul class="divide-y divide-line">
                     {#each group.items as item (item.id)}
-                        <li class="rounded-2xl bg-canvas p-3">
+                        <li class="py-3 last:pb-0">
                             {#if editingId === item.id}
-                                <Form action={`/rab-items/${item.id}`} method="put" class="grid gap-3">
+                                <Form action={`/admin/rab-items/${item.id}`} method="put" class="grid gap-3">
                                     {#snippet children({ errors, processing })}
                                         {@render itemFields(item, errors)}
                                         <div class="flex flex-wrap gap-2">
                                             <button type="submit" disabled={processing} class="button-primary">Simpan</button>
-                                            <button type="button" class="button-secondary bg-white" onclick={() => (editingId = null)}>Batal</button>
+                                            <button type="button" class="button-secondary" onclick={() => (editingId = null)}>Batal</button>
                                         </div>
                                     {/snippet}
                                 </Form>
@@ -138,9 +138,9 @@
                                         {/if}
                                     </div>
                                     <div class="flex flex-wrap gap-2">
-                                        <button type="button" class="button-secondary bg-white" onclick={() => (editingId = item.id)}>Ubah</button>
+                                        <button type="button" class="button-secondary" onclick={() => (editingId = item.id)}>Ubah</button>
                                         <Form
-                                            action={`/rab-items/${item.id}`}
+                                            action={`/admin/rab-items/${item.id}`}
                                             method="delete"
                                             onBefore={() => window.confirm(`Hapus rincian ${item.description || item.section}?`)}
                                         >
@@ -148,7 +148,7 @@
                                                 <button
                                                     type="submit"
                                                     disabled={processing}
-                                                    class="inline-flex min-h-11 items-center rounded-full bg-red-50 px-5 text-sm font-semibold text-red-700 hover:bg-red-100 disabled:opacity-60"
+                                                    class="button-danger"
                                                 >
                                                     Hapus
                                                 </button>
@@ -165,7 +165,7 @@
     </section>
 
     {#key items.length}
-        <Form action={`${path}/items`} method="post" class="grid gap-4 rounded-3xl bg-white p-4 sm:p-6">
+        <Form action={`${path}/items`} method="post" class="grid gap-4 card p-4 sm:p-6">
             {#snippet children({ errors, processing })}
                 <h2 class="text-base font-semibold">Tambah rincian</h2>
                 {@render itemFields(null, errors)}

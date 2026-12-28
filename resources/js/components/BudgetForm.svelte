@@ -4,10 +4,10 @@
     import { categoryNames } from '../types/invitation';
 
     let { budget }: { budget?: Budget } = $props();
-    const action = $derived(budget ? `/rab/${budget.id}` : '/rab');
+    const action = $derived(budget ? `/admin/rab/${budget.id}` : '/admin/rab');
 </script>
 
-<Form {action} method={budget ? 'put' : 'post'} class="grid max-w-xl gap-5 rounded-3xl bg-white p-5 sm:p-7">
+<Form {action} method={budget ? 'put' : 'post'} class="grid max-w-xl gap-5 card p-5 sm:p-7">
     {#snippet children({ errors, processing })}
         <label class="grid gap-2 text-sm font-medium">
             Nama vendor atau pos
@@ -43,7 +43,7 @@
         </div>
         <div class="flex flex-wrap gap-2">
             <button type="submit" disabled={processing} class="button-primary">Simpan</button>
-            <Link href={budget ? action : '/rab'} class="button-secondary">Batal</Link>
+            <Link href={budget ? action : '/admin/rab'} class="button-secondary">Batal</Link>
         </div>
     {/snippet}
 </Form>

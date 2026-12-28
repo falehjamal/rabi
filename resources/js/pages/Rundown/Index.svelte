@@ -16,13 +16,13 @@
 <InvitationLayout>
     <header class="flex flex-wrap items-end justify-between gap-3">
         <div class="grid gap-1">
-            <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">Rundown</h1>
+            <h1 class="page-title">Rundown</h1>
             <p class="text-sm text-gray-600">Susunan acara yang tampil untuk tamu.</p>
         </div>
-        <a href="/site/rundown" target="_blank" rel="noreferrer" class="button-secondary">Lihat halaman publik</a>
+        <a href="/rundown" target="_blank" rel="noreferrer" class="button-secondary">Lihat halaman publik</a>
     </header>
 
-    <Form action="/rundown" method="put" class="grid gap-4 rounded-3xl bg-white p-4 sm:p-6">
+    <Form action="/admin/rundown" method="put" class="grid gap-4 card p-4 sm:p-6">
         {#snippet children({ errors, processing })}
             <h2 class="text-base font-semibold">Detail acara</h2>
             <label class="grid gap-2 text-sm font-medium">
@@ -64,13 +64,13 @@
     <section class="grid gap-3" aria-label="Daftar acara">
         <h2 class="text-base font-semibold">Susunan acara</h2>
         {#if items.length === 0}
-            <p class="rounded-2xl bg-white p-4 text-sm text-gray-600">Belum ada acara.</p>
+            <p class="card p-4 text-sm text-gray-600">Belum ada acara.</p>
         {/if}
-        <ol class="grid gap-3">
+        <ol class="card divide-y divide-line empty:hidden">
             {#each items as item, index (item.id)}
-                <li class="rounded-3xl bg-white p-4">
+                <li class="p-4">
                     {#if editingId === item.id}
-                        <Form action={`/rundown-items/${item.id}`} method="put" class="grid gap-3">
+                        <Form action={`/admin/rundown-items/${item.id}`} method="put" class="grid gap-3">
                             {#snippet children({ errors, processing })}
                                 <label class="grid gap-2 text-sm font-medium">
                                     Waktu
@@ -95,25 +95,25 @@
                                 <p class="text-base">{item.title}</p>
                             </div>
                             <div class="flex flex-wrap gap-2">
-                                <Form action={`/rundown-items/${item.id}/moves`} method="post">
+                                <Form action={`/admin/rundown-items/${item.id}/moves`} method="post">
                                     {#snippet children({ processing })}
                                         <input type="hidden" name="direction" value="up" />
                                         <button type="submit" disabled={processing || index === 0} class="button-secondary">Naik</button>
                                     {/snippet}
                                 </Form>
-                                <Form action={`/rundown-items/${item.id}/moves`} method="post">
+                                <Form action={`/admin/rundown-items/${item.id}/moves`} method="post">
                                     {#snippet children({ processing })}
                                         <input type="hidden" name="direction" value="down" />
                                         <button type="submit" disabled={processing || index === last} class="button-secondary">Turun</button>
                                     {/snippet}
                                 </Form>
                                 <button type="button" class="button-secondary" onclick={() => (editingId = item.id)}>Ubah</button>
-                                <Form action={`/rundown-items/${item.id}`} method="delete" onBefore={() => window.confirm(`Hapus acara ${item.title}?`)}>
+                                <Form action={`/admin/rundown-items/${item.id}`} method="delete" onBefore={() => window.confirm(`Hapus acara ${item.title}?`)}>
                                     {#snippet children({ processing })}
                                         <button
                                             type="submit"
                                             disabled={processing}
-                                            class="inline-flex min-h-11 items-center rounded-full bg-red-50 px-5 text-sm font-semibold text-red-700 hover:bg-red-100 disabled:opacity-60"
+                                            class="button-danger"
                                         >
                                             Hapus
                                         </button>
@@ -128,7 +128,7 @@
     </section>
 
     {#key items.length}
-        <Form id="tambah" action="/rundown-items" method="post" class="grid gap-4 rounded-3xl bg-white p-4 sm:p-6">
+        <Form id="tambah" action="/admin/rundown-items" method="post" class="grid gap-4 card p-4 sm:p-6">
             {#snippet children({ errors, processing })}
                 <h2 class="text-base font-semibold">Tambah acara</h2>
                 <label class="grid gap-2 text-sm font-medium">

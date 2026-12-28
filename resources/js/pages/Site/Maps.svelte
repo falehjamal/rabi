@@ -199,7 +199,7 @@
             </a>
         </div>
         <Link
-            href="/site"
+            href="/"
             class="inline-flex min-h-11 items-center text-sm text-wedding-olive-deep underline decoration-wedding-line underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wedding-olive"
         >
             Kembali ke undangan

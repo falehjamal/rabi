@@ -9,10 +9,10 @@
     }
 
     let { todo }: { todo?: Todo } = $props();
-    const path = $derived(todo ? `/todos/${todo.id}` : '/todos');
+    const path = $derived(todo ? `/admin/todos/${todo.id}` : '/admin/todos');
 </script>
 
-<Form action={path} method={todo ? 'put' : 'post'} class="grid gap-4 rounded-3xl bg-white p-4 sm:p-6">
+<Form action={path} method={todo ? 'put' : 'post'} class="grid gap-4 card p-4 sm:p-6">
     {#snippet children({ errors, processing })}
         <label class="grid gap-2 text-sm font-medium">
             Judul
