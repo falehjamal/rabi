@@ -15,3 +15,5 @@
 /docs/sql/invitations_merdika_remapped.sql
 /docs/mapping/undangan-mapping.xlsx
 /docs/mapping/_fill_old_hp.py
+/docs/sql/_map_merdika.py
+/docs/sql/__pycache__
