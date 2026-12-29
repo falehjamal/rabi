@@ -8,25 +8,25 @@ import (
 	"app/models"
 )
 
-// Data RAB Merdika dari docs/Contoh Data RAB.xlsx.
+// Data RAB Merdika. Nama orang diganti label umum karena repo ini publik.
 func seedMerdikaBudgets(ctx context.Context) error {
 	budgets := []struct {
 		budget models.Budget
 		items  []models.BudgetItem
 	}{
 		{models.Budget{Name: "AriTiara Wedding Paket All In Platinum", Category: models.InvitationCategoryMerdika, Quantity: 1, Unit: "paket", UnitPrice: 25500000}, []models.BudgetItem{
-			{Section: "RIAS", Subsection: new("PENERIMA TAMU"), Description: new("BU BAMBANG"), Quantity: 1, UnitPrice: 200000},
-			{Section: "RIAS", Subsection: new("PENERIMA TAMU"), Description: new("BU SUNOTO"), Quantity: 1, UnitPrice: 200000},
-			{Section: "RIAS", Subsection: new("PENERIMA TAMU"), Description: new("BU HARTONO"), Quantity: 1, UnitPrice: 200000},
-			{Section: "RIAS", Subsection: new("PENERIMA TAMU"), Description: new("BU MUNIF"), Quantity: 1, UnitPrice: 200000},
-			{Section: "RIAS", Subsection: new("KELUARGA INTI"), Description: new("TETEH EUIS"), Quantity: 1, UnitPrice: 200000},
-			{Section: "RIAS", Subsection: new("KELUARGA INTI"), Description: new("MBA AYUK"), Quantity: 1, UnitPrice: 200000},
-			{Section: "RIAS", Subsection: new("KELUARGA INTI"), Description: new("DEK LILIS"), Quantity: 1, UnitPrice: 200000},
-			{Section: "RIAS", Subsection: new("KELUARGA INTI"), Description: new("MBA SEPTI"), Quantity: 1, UnitPrice: 200000},
-			{Section: "RIAS", Subsection: new("PAGER AYU / DOMAS"), Description: new("DEK ADEL"), Quantity: 1, UnitPrice: 200000},
-			{Section: "RIAS", Subsection: new("PAGER AYU / DOMAS"), Description: new("DEK DELA"), Quantity: 1, UnitPrice: 200000},
-			{Section: "RIAS", Subsection: new("MANGGOLO"), Description: new("DEK BAGUS"), Quantity: 1, UnitPrice: 0},
-			{Section: "RIAS", Subsection: new("MANGGOLO"), Description: new("DEK DEVA"), Quantity: 1, UnitPrice: 0},
+			{Section: "RIAS", Subsection: new("PENERIMA TAMU"), Description: new("PENERIMA TAMU 1"), Quantity: 1, UnitPrice: 200000},
+			{Section: "RIAS", Subsection: new("PENERIMA TAMU"), Description: new("PENERIMA TAMU 2"), Quantity: 1, UnitPrice: 200000},
+			{Section: "RIAS", Subsection: new("PENERIMA TAMU"), Description: new("PENERIMA TAMU 3"), Quantity: 1, UnitPrice: 200000},
+			{Section: "RIAS", Subsection: new("PENERIMA TAMU"), Description: new("PENERIMA TAMU 4"), Quantity: 1, UnitPrice: 200000},
+			{Section: "RIAS", Subsection: new("KELUARGA INTI"), Description: new("KELUARGA INTI 1"), Quantity: 1, UnitPrice: 200000},
+			{Section: "RIAS", Subsection: new("KELUARGA INTI"), Description: new("KELUARGA INTI 2"), Quantity: 1, UnitPrice: 200000},
+			{Section: "RIAS", Subsection: new("KELUARGA INTI"), Description: new("KELUARGA INTI 3"), Quantity: 1, UnitPrice: 200000},
+			{Section: "RIAS", Subsection: new("KELUARGA INTI"), Description: new("KELUARGA INTI 4"), Quantity: 1, UnitPrice: 200000},
+			{Section: "RIAS", Subsection: new("PAGER AYU / DOMAS"), Description: new("PAGER AYU / DOMAS 1"), Quantity: 1, UnitPrice: 200000},
+			{Section: "RIAS", Subsection: new("PAGER AYU / DOMAS"), Description: new("PAGER AYU / DOMAS 2"), Quantity: 1, UnitPrice: 200000},
+			{Section: "RIAS", Subsection: new("MANGGOLO"), Description: new("MANGGOLO 1"), Quantity: 1, UnitPrice: 0},
+			{Section: "RIAS", Subsection: new("MANGGOLO"), Description: new("MANGGOLO 2"), Quantity: 1, UnitPrice: 0},
 			{Section: "DEKOR", Subsection: new("GEDUNG HAJI"), Description: new("DEKOR PELAMINAN"), Quantity: 0, UnitPrice: 0},
 			{Section: "DEKOR", Subsection: new("GEDUNG HAJI"), Description: new("WELCOME GATE"), Quantity: 0, UnitPrice: 0},
 			{Section: "DEKOR", Subsection: new("GEDUNG HAJI"), Description: new("KARPET JALAN + HIAS JALAN"), Quantity: 0, UnitPrice: 0},
